@@ -85,6 +85,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/mantenimientos/{id}', [MantenimientoController::class, 'show'])->name('mant.show');
     Route::delete('/mantenimientos/{id}', [MantenimientoController::class, 'destroy'])->name('mant.destroy');
 
+    // Importación Excel (solo admin)
+    Route::get('/importar-inventario', [\App\Http\Controllers\InventoryImportController::class, 'create'])
+        ->name('import.create')
+        ->middleware('admin');
+    Route::post('/importar-inventario', [\App\Http\Controllers\InventoryImportController::class, 'store'])
+        ->name('import.store')
+        ->middleware('admin');
+
     // Catálogos (escritura solo admin)
     Route::get('/catalogos/{tabla}', [CatalogoController::class, 'index'])->name('catalogo.index');
     Route::post('/catalogos/{tabla}', [CatalogoController::class, 'store'])->name('catalogo.store')->middleware('admin');

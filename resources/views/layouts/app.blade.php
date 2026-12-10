@@ -43,6 +43,7 @@
             ['ruta' => 'mant.index', 'patron' => 'mant.index|mant.show|mant.destroy', 'icono' => 'bi-tools', 'texto' => 'Mantenimientos'],
         ]],
         ['grupo' => 'Configuración', 'admin' => true, 'items' => [
+            ['ruta' => 'import.create', 'patron' => 'import.*', 'icono' => 'bi-file-earmark-excel', 'texto' => 'Importar Excel'],
             ['ruta' => 'catalogo.index', 'params' => ['tabla' => 'tipos'], 'patron' => 'catalogos/tipos', 'icono' => 'bi-tags', 'texto' => 'Tipos de hardware'],
             ['ruta' => 'catalogo.index', 'params' => ['tabla' => 'marcas'], 'patron' => 'catalogos/marcas', 'icono' => 'bi-bookmark-star', 'texto' => 'Marcas de hardware'],
             ['ruta' => 'catalogo.index', 'params' => ['tabla' => 'modelos'], 'patron' => 'catalogos/modelos', 'icono' => 'bi-box', 'texto' => 'Modelos de hardware'],
@@ -84,11 +85,11 @@
                 @if(!($seccion['admin'] ?? false) || auth()->user()->esAdmin())
                 <div>
                     @if($seccion['admin'] ?? false)
-                        <details {{ request()->is('catalogos/*') ? 'open' : '' }}>
+                        <details {{ request()->is('catalogos/*') || request()->routeIs('import.*') ? 'open' : '' }}>
                             <summary class="flex cursor-pointer list-none items-center gap-3 px-3 pb-2 text-left text-[10px] font-bold uppercase tracking-widest text-slate-500"><span class="flex-1">{{ $seccion['grupo'] }}</span><i class="bi bi-chevron-down text-[10px]"></i></summary>
                             <ul class="space-y-0.5">
                                 @foreach($seccion['items'] as $item)
-                                    @php($activo = request()->is('catalogos/' . ($item['params']['tabla'] ?? '—')))
+                                    @php($activo = isset($item['params']['tabla']) ? request()->is('catalogos/' . $item['params']['tabla']) : request()->routeIs(explode('|', $item['patron'] ?? '—')))
                                     <li><a href="{{ route($item['ruta'], $item['params'] ?? []) }}" class="group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition {{ $activo ? 'bg-brand-600/15 text-white' : 'text-slate-400 hover:bg-white/5 hover:text-white' }}"><i class="bi {{ $item['icono'] }} text-base {{ $activo ? 'text-brand-400' : 'text-slate-500 group-hover:text-slate-300' }} transition"></i>{{ $item['texto'] }}</a></li>
                                 @endforeach
                             </ul>

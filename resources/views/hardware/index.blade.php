@@ -15,7 +15,12 @@
         <div>
             <div class="flex items-center gap-3"><span class="grid size-11 place-items-center rounded-2xl bg-brand-600 text-white shadow-lg shadow-brand-600/25"><i class="bi {{ $iconosModulo[$modulo] }} text-xl"></i></span><div><h2 class="text-2xl font-extrabold tracking-tight text-slate-900">{{ $tituloModulo }}</h2><p class="text-sm text-slate-500">Consulta y administra {{ in_array($modulo, ['computadores'], true) ? 'los ' : 'las ' }}{{ strtolower($tituloModulo) }} registrados.</p></div></div>
         </div>
-        <a href="{{ route($rutasCrear[$modulo]) }}" class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-brand-600/25 transition hover:bg-brand-700"><i class="bi bi-plus-lg"></i>{{ ['computadores' => 'Nuevo computador', 'impresoras' => 'Nueva impresora', 'camaras' => 'Nueva cámara'][$modulo] }}</a>
+        <div class="flex flex-wrap items-center gap-2">
+            @if($modulo === 'computadores' && auth()->user()->esAdmin())
+                <a href="{{ route('import.create') }}" class="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-bold text-emerald-800 transition hover:bg-emerald-100"><i class="bi bi-file-earmark-excel"></i>Importar Excel</a>
+            @endif
+            <a href="{{ route($rutasCrear[$modulo]) }}" class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-brand-600/25 transition hover:bg-brand-700"><i class="bi bi-plus-lg"></i>{{ ['computadores' => 'Nuevo computador', 'impresoras' => 'Nueva impresora', 'camaras' => 'Nueva cámara'][$modulo] }}</a>
+        </div>
     </div>
 
     <div class="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
