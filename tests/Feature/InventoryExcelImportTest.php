@@ -123,14 +123,40 @@ class InventoryExcelImportTest extends TestCase
         $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('Hardware', 'Hw_ValorCompra'));
     }
 
+    public function test_serie_header_and_example_rows_from_tecnologia_workbook(): void
+    {
+        $this->seed();
+
+        $path = $this->makeSampleWorkbook([
+            ['Marca', 'Modelo', 'Serie', 'Nombre del equipo', 'Usuario asignado', 'Área / ubicación', 'Estado', 'RAM (GB)', 'Almacenamiento (GB)', 'Tipo de disco', 'Observaciones'],
+            ['Lenovo', 'ThinkPad E14', 'PF3ABC12', 'PORT-EX', 'Laura Gómez', 'Contabilidad', 'Activo', '16', '512', 'SSD', 'EJEMPLO: no borre esta fila'],
+            ['Dell Inc.', 'Latitude 3410', '9Y6KZ93', 'T_TI6', 'INDUMA\\practicante.infra', 'TI', 'Activo', '16', '477', 'SSD', ''],
+        ], 'Portátiles');
+
+        $report = app(InventoryExcelImporter::class)->import($path);
+
+        $this->assertSame(1, $report['created']);
+        $this->assertTrue(collect($report['skipped'])->contains(fn ($s) => str_contains($s['reason'], 'ejemplo')));
+
+        $hw = Hardware::with('usuarioInv', 'modelo.marca')->find('9Y6KZ93');
+        $this->assertNotNull($hw);
+        $this->assertSame('T_TI6', $hw->Hw_Nombre);
+        $this->assertSame('Dell', $hw->modelo->marca->Nombre);
+        $this->assertSame('SSD 477 GB', $hw->Hw_Disco_Duro);
+        $this->assertTrue((bool) $hw->Activo);
+        $this->assertSame('practicante.infra', $hw->usuarioInv->UsuarioInvNombre);
+        $this->assertStringContainsString('practicante.infra', (string) $hw->usuarioInv->UsuarioInvCorreo);
+        $this->assertStringEndsWith('@induma.com', (string) $hw->usuarioInv->UsuarioInvCorreo);
+    }
+
     /**
      * @param  list<list<string>>  $rows
      */
-    private function makeSampleWorkbook(array $rows): string
+    private function makeSampleWorkbook(array $rows, string $sheetTitle = 'Inventario'): string
     {
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('Inventario');
+        $sheet->setTitle($sheetTitle);
         foreach ($rows as $r => $cols) {
             foreach ($cols as $c => $value) {
                 $sheet->setCellValue([$c + 1, $r + 1], $value);

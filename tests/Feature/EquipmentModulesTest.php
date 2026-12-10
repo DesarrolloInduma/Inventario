@@ -8,6 +8,7 @@ use App\Models\Modelo;
 use App\Models\Propietario;
 use App\Models\Proveedor;
 use App\Models\Tipo;
+use App\Models\Ubicacion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -47,6 +48,7 @@ class EquipmentModulesTest extends TestCase
             'FechaInicio' => now()->toDateString(),
             'FechaVencimiento' => now()->addYear()->toDateString(),
         ]);
+        $ubicacion = Ubicacion::create(['UbicacionNombre' => 'Sede Local']);
         $tipoImpresora = Tipo::firstOrCreate(['Nombre' => 'Impresora']);
         $tipoCamara = Tipo::firstOrCreate(['Nombre' => 'Cámara']);
 
@@ -56,6 +58,10 @@ class EquipmentModulesTest extends TestCase
             'Hw_Nombre' => 'Impresora local',
             'TipoID' => $tipoImpresora->TipoID,
             'ModeloID' => $modelo->ModeloID,
+            'PropietarioID' => $propietario->PropietarioID,
+            'ProveedorID' => $proveedor->ProveedorID,
+            'LeasingID' => $leasing->LeasingID,
+            'UbicacionId' => $ubicacion->UbicacionId,
         ])->assertRedirect(route('hardware.show', 'PRINT-001'));
 
         $this->actingAs($user)->post(route('camaras.store'), [
@@ -63,6 +69,10 @@ class EquipmentModulesTest extends TestCase
             'Hw_Nombre' => 'Cámara local',
             'TipoID' => $tipoCamara->TipoID,
             'ModeloID' => $modelo->ModeloID,
+            'PropietarioID' => $propietario->PropietarioID,
+            'ProveedorID' => $proveedor->ProveedorID,
+            'LeasingID' => $leasing->LeasingID,
+            'UbicacionId' => $ubicacion->UbicacionId,
         ])->assertRedirect(route('hardware.show', 'CAM-001'));
 
         $this->assertDatabaseHas('Hardware', [

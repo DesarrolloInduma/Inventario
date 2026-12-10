@@ -27,7 +27,7 @@ También: `php artisan inventario:import-excel ruta/al/archivo.xlsx`.
 
 | Concepto Excel (ejemplos de encabezado) | Campo destino |
 |-----------------------------------------|---------------|
-| Serial, Serial computador, Serial equipo | `Hardware.Hw_Serial` |
+| Serial, Serie, Serial computador, Serial equipo | `Hardware.Hw_Serial` |
 | Marca | `Modelo.MarcaID` → `Marca` |
 | Modelo, Latitude (valor 3420 → Latitude 3420) | `Modelo.Nombre` |
 | Computador (`PORTATIL DELL`) | Infiere tipo/marca si faltan |
@@ -37,7 +37,7 @@ También: `php artisan inventario:import-excel ruta/al/archivo.xlsx`.
 | RAM / Memoria | `Hardware.Hw_Ram` |
 | Disco duro / SSD | `Hardware.Hw_Disco_Duro` |
 | Serial cargador | `Hardware.Hw_Serial_Cargador` |
-| A quien pertenece / Usuario | `UsuarioInv` + `Hardware.UsuarioInvID` |
+| A quien pertenece / Usuario / Usuario asignado | `UsuarioInv` + `Hardware.UsuarioInvID` |
 | Correo / Email | `UsuarioInv.UsuarioInvCorreo` |
 | Cargo | `UsuarioInv.UsuarioInvCargo` |
 | Área | `UsuarioInv.UsuarioInvArea` + `Ubicacion` |
@@ -51,11 +51,20 @@ También: `php artisan inventario:import-excel ruta/al/archivo.xlsx`.
 | Leasing / Contrato | `Leasing` (sin montos) |
 | Nombre equipo | `Hardware.Hw_Nombre` |
 
+## Libro `Inventario_Tecnologia_Actu.xlsx`
+
+- Hojas auxiliares **Inicio / Resumen / Listas** se omiten.
+- Filas con “EJEMPLO” en observaciones se omiten.
+- `Serie` = serial del equipo; `Estado` (Activo / En reparación / En bodega / Dado de baja) → `Hw_Estado` y `Activo`.
+- El nombre de la hoja aporta el **tipo** (Portátiles → Portátil, etc.) si no hay columna de tipo.
+- `Dell Inc.` se normaliza a **Dell**; `DOMINIO\usuario` → nombre + correo `@induma.com`.
+
 ## No mapeado a propósito
 
 - Valores económicos / moneda  
 - Fin de leasing / garantía → no van a hardware (el leasing solo guarda contrato/fechas de contrato si se indica)  
 - Orden de atención, N.º de fila  
 - Caja física como entidad (queda prefijo en área/ubicación)
+- SO, antivirus, IP, batería, mantenimientos, IMEI, RAID, etc. (sin campo 1:1 en el modelo actual)
 
 Si aparece un encabezado en **“no mapeados”** y cree que debería importarse, hay que decidir producto antes de ampliar el mapa.

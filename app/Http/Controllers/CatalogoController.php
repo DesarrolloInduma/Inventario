@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\IndumaEmail;
 use App\Support\SqlServer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -202,7 +203,14 @@ class CatalogoController extends Controller
             } elseif ($c['tipo'] === 'date') {
                 $rule = [$c['req'] ? 'required' : 'nullable', 'date'];
             } elseif ($c['tipo'] === 'email') {
-                $rule = [$c['req'] ? 'required' : 'nullable', 'email', 'max:' . ($c['max'] ?? 100)];
+                $rule = IndumaEmail::rules((bool) ($c['req'] ?? false));
+                if (isset($c['max'])) {
+                    $rule = array_values(array_filter(
+                        $rule,
+                        fn ($part) => ! is_string($part) || ! str_starts_with($part, 'max:')
+                    ));
+                    $rule[] = 'max:'.$c['max'];
+                }
             } elseif ($c['tipo'] === 'select') {
                 $rule = [$c['req'] ? 'required' : 'nullable'];
                 if (isset($c['options_model'], $c['options_value'])) {
@@ -235,7 +243,14 @@ class CatalogoController extends Controller
             $rules[$cfg['pk']] = array_merge($pkRule, [SqlServer::uniqueRule($cfg['model'], $cfg['pk'], $ignoreId, $cfg['pk'])]);
         }
 
-        return $request->validate($rules);
+        $messages = [];
+        foreach ($cfg['campos'] as $c) {
+            if (($c['tipo'] ?? '') === 'email') {
+                $messages[$c['col'].'.ends_with'] = IndumaEmail::message();
+            }
+        }
+
+        return $request->validate($rules, $messages);
     }
 
     private function authorizeAdmin(): void

@@ -99,6 +99,7 @@ class HardwareActaAndSerialCargadorTest extends TestCase
             'FechaInicio' => now()->toDateString(),
             'FechaVencimiento' => now()->addYear()->toDateString(),
         ]);
+        $ubicacion = \App\Models\Ubicacion::create(['UbicacionNombre' => 'Sede Prin']);
 
         $file = UploadedFile::fake()->create('acta_inicial.pdf', 100, 'application/pdf');
 
@@ -113,6 +114,10 @@ class HardwareActaAndSerialCargadorTest extends TestCase
             'usuario_nombre' => 'Carlos Lopez',
             'usuario_area' => 'Operaciones',
             'usuario_correo' => 'carlos@induma.com',
+            'PropietarioID' => $propietario->PropietarioID,
+            'ProveedorID' => $proveedor->ProveedorID,
+            'LeasingID' => $leasing->LeasingID,
+            'UbicacionId' => $ubicacion->UbicacionId,
             'acta_archivo' => $file,
             'acta_titulo' => 'Acta inicial de entrega',
         ]);
@@ -403,12 +408,17 @@ class HardwareActaAndSerialCargadorTest extends TestCase
             'FechaInicio' => now()->toDateString(),
             'FechaVencimiento' => now()->addYear()->toDateString(),
         ]);
+        $ubicacion = \App\Models\Ubicacion::create(['UbicacionNombre' => 'Piso 2']);
 
         $response = $this->actingAs($user)->post(route('hardware.store'), [
             'Hw_Serial' => 'IMP-001',
             'Hw_Nombre' => 'Impresora piso 2',
             'TipoID' => $tipo->TipoID,
             'ModeloID' => $modelo->ModeloID,
+            'PropietarioID' => $propietario->PropietarioID,
+            'ProveedorID' => $proveedor->ProveedorID,
+            'LeasingID' => $leasing->LeasingID,
+            'UbicacionId' => $ubicacion->UbicacionId,
             'usuario_nombre' => 'No debe guardarse',
             'procesador_nombre' => 'No aplica',
             'observacion' => 'No aplica',
@@ -426,6 +436,7 @@ class HardwareActaAndSerialCargadorTest extends TestCase
             'PropietarioID' => $propietario->PropietarioID,
             'ProveedorID' => $proveedor->ProveedorID,
             'LeasingID' => $leasing->LeasingID,
+            'UbicacionId' => $ubicacion->UbicacionId,
         ]);
         $this->assertDatabaseMissing('UsuarioInv', ['UsuarioInvNombre' => 'No debe guardarse']);
         $this->assertDatabaseCount('Observaciones', 0);

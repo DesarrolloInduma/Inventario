@@ -42,6 +42,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/camaras/crear', [HardwareController::class, 'createCamara'])->name('camaras.create');
     Route::post('/camaras', [HardwareController::class, 'storeCamara'])->name('camaras.store');
     Route::get('/hardware/{serial}', [HardwareController::class, 'show'])->name('hardware.show');
+    Route::get('/hardware/{serial}/ficha', [HardwareController::class, 'ficha'])->name('hardware.ficha');
+    Route::get('/hardware/{serial}/etiqueta', [HardwareController::class, 'etiqueta'])->name('hardware.etiqueta');
     Route::get('/hardware/{serial}/acta-entrega', [HardwareController::class, 'deliveryAct'])->name('hardware.delivery-act');
     Route::get('/hardware/{serial}/editar', [HardwareController::class, 'edit'])->name('hardware.edit');
     Route::put('/hardware/{serial}', [HardwareController::class, 'update'])->name('hardware.update');

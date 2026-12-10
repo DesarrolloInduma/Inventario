@@ -28,22 +28,37 @@ class InventoryExcelImporter
         'serial' => [
             'serial', 'serial computador', 'serial equipo', 'serial pc', 'hw serial',
             'n serial', 'nro serial', 'no serial', 'numero serial', 'número serial',
+            // Libro Inventario Tecnología: columna "Serie"
+            'serie', 'serie equipo', 'serie del equipo', 'n serie', 'nro serie', 'no serie',
+            'numero serie', 'número serie',
         ],
         'marca' => ['marca', 'brand'],
         'modelo' => ['modelo', 'model', 'modelo equipo'],
         'latitude' => ['latitude'],
         'procesador' => ['procesador', 'cpu', 'processor'],
         'velocidad' => ['velocidad', 'velocidad cpu', 'ghz', 'frecuencia'],
-        'ram' => ['ram', 'memoria', 'memoria ram', 'hw ram'],
-        'disco' => ['disco', 'disco duro', 'almacenamiento', 'ssd', 'hdd', 'hw disco duro'],
+        'ram' => ['ram', 'memoria', 'memoria ram', 'hw ram', 'ram gb'],
+        'disco' => [
+            'disco', 'disco duro', 'almacenamiento', 'ssd', 'hdd', 'hw disco duro',
+            'almacenamiento gb', 'almacenamiento total tb', 'almacenamiento total gb',
+            'capacidad total tb', 'capacidad util tb', 'capacidad útil tb',
+        ],
+        'tipo_disco' => ['tipo de disco', 'tipo disco'],
         'usuario_nombre' => [
             'a quien pertenece', 'usuario', 'nombre usuario', 'usuario nombre',
-            'nombre', 'colaborador', 'asignado a',
+            'nombre', 'colaborador', 'asignado a', 'usuario asignado',
         ],
         'usuario_id' => ['usuario id', 'id usuario', 'codigo usuario', 'código usuario', 'usuarioinvid'],
         'correo' => ['correo', 'email', 'mail', 'e mail', 'usuario correo', 'correo usuario'],
         'cargo' => ['cargo', 'puesto', 'usuario cargo'],
-        'area' => ['area', 'área', 'area usuario', 'departamento'],
+        'area' => [
+            'area', 'área', 'area usuario', 'departamento',
+            'area ubicacion', 'área ubicacion', 'area / ubicacion', 'área / ubicación',
+            'area seccion', 'área seccion', 'area / seccion', 'área / sección',
+            'ubicacion zona', 'ubicacion / zona',
+            'cargo area', 'cargo / area', 'cargo / área',
+            'ubicacion rack posicion u', 'ubicacion rack / posicion u',
+        ],
         'fecha_entrega' => [
             'fecha de entrega', 'fecha entrega', 'fecha de entrega mm/dd/aa',
             'fecha entrega mm/dd/aa', 'hw fechaentrega',
@@ -57,19 +72,30 @@ class InventoryExcelImporter
         'fecha_ingreso' => [
             'fecha ingreso', 'fecha de ingreso', 'fecha ingreso inventario',
             'fecha de ingreso al inventario', 'hw fechaingresoinventario',
+            'fecha de instalacion', 'fecha instalacion', 'fecha de instalación', 'fecha instalación',
         ],
         'serial_cargador' => ['serial cargador', 'cargador', 'hw serial cargador'],
         'estado' => ['estado', 'estado fisico', 'estado físico', 'hw estado'],
-        'nombre_equipo' => ['nombre equipo', 'hw nombre', 'hostname', 'nombre del equipo'],
+        'nombre_equipo' => [
+            'nombre equipo', 'hw nombre', 'hostname', 'nombre del equipo',
+            'hostname id', 'hostname / id',
+        ],
         'computador' => ['computador', 'equipo', 'descripcion equipo', 'descripción equipo'],
-        'tipo' => ['tipo', 'tipo hardware', 'tipo equipo'],
+        'tipo' => [
+            'tipo', 'tipo hardware', 'tipo equipo', 'tipo de equipo',
+            'tipo de impresora', 'tipo impresora',
+            'tipo de camara', 'tipo de cámara', 'tipo camara', 'tipo cámara',
+            'tipo de ups', 'tipo ups',
+            'tipo de servidor', 'tipo servidor',
+        ],
         'entregado' => ['entregado', 'resivido', 'recibido', 'revisado'],
         'observacion' => ['nota adicional', 'nota', 'observacion', 'observación', 'observaciones', 'comentarios'],
         'leasing' => ['leasing', 'contrato', 'contrato leasing', 'leasing key'],
         'activo' => ['activo', 'en inventario'],
-        'placa' => ['placa', 'hw placa'],
-        'mac_ethernet' => ['mac ethernet', 'mac lan'],
+        'placa' => ['placa', 'hw placa', 'placa id', 'placa / id'],
+        'mac_ethernet' => ['mac ethernet', 'mac lan', 'direccion mac', 'dirección mac', 'mac'],
         'mac_wireless' => ['mac wireless', 'mac wifi', 'mac wi fi'],
+        'proveedor' => ['proveedor', 'proveedor nombre'],
         // Checklist → observación (no columnas 1:1)
         'chk_carcasa' => ['carcasa'],
         'chk_pantalla' => ['pantalla'],
@@ -84,10 +110,53 @@ class InventoryExcelImporter
     private const IGNORED_HEADERS = [
         'n', 'nº', 'n.º', 'no', 'numero', 'número', 'item',
         'orden de atencionn', 'orden de atencion', 'orden de atención',
-        'valor', 'valor compra', 'valor venta', 'precio', 'costo', 'moneda',
-        'fecha vencimiento', 'fin leasing', 'fecha fin leasing', 'garantia', 'garantía',
+        'valor', 'valor compra', 'valor venta', 'precio', 'costo', 'moneda', 'valor cop',
+        'fecha vencimiento', 'fin leasing', 'fecha fin leasing', 'garantia', 'garantía', 'garantia hasta', 'garantía hasta',
         'estado revision', 'estado - revision', 'estado - revisión',
         'lote', 'sources',
+        'sistema operativo', 'so', 'antivirus',
+        'direccion ip', 'dirección ip', 'ip',
+        'cargador incluido',
+        'estado de bateria', 'estado de batería', 'bateria', 'batería',
+        'ultimo mantenimiento', 'último mantenimiento', 'proximo mantenimiento', 'próximo mantenimiento',
+        'monitor marca modelo', 'monitor marca / modelo', 'serie del monitor',
+        'imei', 'imei 1', 'imei 2', 'numero de linea', 'número de línea',
+        'operador', 'plan', 'vencimiento del plan contrato', 'vencimiento del plan / contrato',
+        'accesorios entregados',
+        'gestion remota mdm', 'gestión remota mdm',
+        'rol funcion', 'rol / funcion', 'rol / función', 'nucleos', 'núcleos',
+        'configuracion raid', 'configuración raid',
+        'ip de gestion idrac ilo', 'ip de gestión idrac / ilo',
+        'fuentes redundantes', 'backup configurado', 'frecuencia de backup',
+        'licencias vencimiento', 'licencias / vencimiento',
+        'bahias totales', 'bahías totales', 'bahias ocupadas', 'bahías ocupadas',
+        'capacidad por disco tb', 'capacidad bruta tb', 'capacidad util tb',
+        'uso principal', 'copia externa nube', 'copia externa / nube', 'conectado a ups',
+        'canales totales', 'canales en uso', 'canales libres', 'discos instalados',
+        'dias de grabacion aprox', 'días de grabación aprox', 'puerto de acceso',
+        'color monocromatica', 'color / monocromatica', 'color / monocromática',
+        'conexion', 'conexión',
+
+        'funda cargador', 'funda / cargador', 'ref de toner tinta', 'ref de tóner / tinta',
+        'contador de paginas', 'contador de páginas', 'fecha de lectura del contador',
+        'propia alquilada', 'propia / alquilada', 'propiedad',
+        'tecnologia', 'tecnología', 'resolucion mp', 'resolución mp',
+        'interior exterior', 'interior / exterior',
+        'grabador asociado nvr dvr', 'grabador asociado nvr / dvr', 'canal',
+        'alimentacion', 'alimentación', 'vision nocturna', 'visión nocturna', 'audio',
+        'version de firmware', 'versión de firmware',
+        'capacidad va', 'capacidad w', 'autonomia estimada min', 'autonomía estimada min',
+        'equipos que protege', 'cantidad de baterias', 'cantidad de baterías',
+        'ref de bateria', 'ref de batería', 'fecha de instalacion de la bateria',
+        'vida util de la bateria meses', 'proximo cambio de bateria',
+        'conectividad', 'version del so', 'versión del so',
+        'raid', 'frecuencia backup', 'frec backup', 'acceso remoto',
+        'canales', 'discos', 'capacidad total tb', 'capacidad usada tb', 'capacidad libre tb',
+    ];
+
+    /** Hojas auxiliares del libro Inventario Tecnología (sin filas de equipos). */
+    private const META_SHEET_NAMES = [
+        'inicio', 'resumen', 'listas', 'readme', 'instrucciones', 'indice', 'índice',
     ];
 
     private array $usedEmails = [];
@@ -133,6 +202,17 @@ class InventoryExcelImporter
         foreach ($spreadsheet->getWorksheetIterator() as $sheet) {
             $sheetName = $sheet->getTitle();
             $report['sheets'][] = $sheetName;
+
+            if ($this->isMetaSheet($sheetName)) {
+                $report['skipped'][] = [
+                    'sheet' => $sheetName,
+                    'row' => 0,
+                    'reason' => 'Hoja auxiliar (sin inventario de equipos).',
+                ];
+
+                continue;
+            }
+
             $this->importSheet($sheet, $sheetName, $report);
         }
 
@@ -193,11 +273,12 @@ class InventoryExcelImporter
         }
 
         $leasingHint = $this->leasingHintFromSheetName($sheetName);
+        $tipoHint = $this->tipoHintFromSheetName($sheetName);
 
         for ($row = $dataStart; $row <= $highestRow; $row++) {
             $cells = [];
             for ($col = 1; $col <= $highestColIndex; $col++) {
-                $cells[$col] = $sheet->getCell([$col, $row])->getCalculatedValue();
+                $cells[$col] = $this->readCellValue($sheet, $col, $row);
             }
 
             if ($this->rowIsEmpty($cells)) {
@@ -205,7 +286,7 @@ class InventoryExcelImporter
             }
 
             try {
-                $result = $this->upsertRow($cells, $map, $sheetName, $row, $leasingHint);
+                $result = $this->upsertRow($cells, $map, $sheetName, $row, $leasingHint, $tipoHint);
                 if ($result['status'] === 'created') {
                     $report['created']++;
                 } elseif ($result['status'] === 'updated') {
@@ -329,7 +410,7 @@ class InventoryExcelImporter
      * @param  array<string, int>  $map
      * @return array{status:string,reason?:string,observations?:int}
      */
-    private function upsertRow(array $cells, array $map, string $sheetName, int $row, ?string $leasingHint): array
+    private function upsertRow(array $cells, array $map, string $sheetName, int $row, ?string $leasingHint, ?string $tipoHint = null): array
     {
         $serial = Str::upper(trim($this->mappedString($cells, $map, 'serial')));
         $serial = preg_replace('/\s+/', '', $serial) ?? $serial;
@@ -337,11 +418,28 @@ class InventoryExcelImporter
         if ($serial === '') {
             return ['status' => 'skipped', 'reason' => 'Sin serial de equipo'];
         }
+        if (strlen($serial) > 50) {
+            throw new \InvalidArgumentException('Serial supera 50 caracteres.');
+        }
+        if (! preg_match('/^[A-Z0-9._\-]+$/', $serial)) {
+            throw new \InvalidArgumentException('Serial con caracteres no permitidos (solo A-Z, 0-9, . _ -).');
+        }
 
-        $marcaNombre = $this->mappedString($cells, $map, 'marca');
+        $notaPreview = $this->mappedString($cells, $map, 'observacion');
+        if ($notaPreview !== '' && Str::contains(Str::lower($notaPreview), 'ejemplo')) {
+            return ['status' => 'skipped', 'reason' => 'Fila de ejemplo del libro (no importar).'];
+        }
+
+        $marcaNombre = $this->normalizeMarcaNombre($this->mappedString($cells, $map, 'marca'));
         $modeloNombre = $this->mappedString($cells, $map, 'modelo');
         $computador = $this->mappedString($cells, $map, 'computador');
         $tipoNombre = $this->mappedString($cells, $map, 'tipo');
+        if ($tipoNombre === '' && $tipoHint) {
+            $tipoNombre = $tipoHint;
+        }
+        if ($marcaNombre === '' && $modeloNombre === '' && $computador === '') {
+            throw new \InvalidArgumentException('Falta marca, modelo o descripción de equipo.');
+        }
 
         if ($modeloNombre === '' && isset($map['latitude'])) {
             $lat = $this->mappedString($cells, $map, 'latitude');
@@ -394,9 +492,12 @@ class InventoryExcelImporter
         }
 
         $usuarioNombreRaw = $this->mappedString($cells, $map, 'usuario_nombre');
-        [$usuarioNombre, $areaFromName] = $this->splitUsuarioYCaja($usuarioNombreRaw);
+        [$usuarioNombre, $areaFromName, $correoFromUser] = $this->splitUsuarioYCaja($usuarioNombreRaw);
         $area = $this->normalizeArea($this->mappedString($cells, $map, 'area') ?: $areaFromName);
         $correo = $this->mappedString($cells, $map, 'correo');
+        if ($correo === '' && $correoFromUser !== '') {
+            $correo = $correoFromUser;
+        }
         $cargo = $this->mappedString($cells, $map, 'cargo');
         $usuarioIdHint = $this->mappedString($cells, $map, 'usuario_id');
 
@@ -410,10 +511,26 @@ class InventoryExcelImporter
 
         $ubicacionId = $this->ensureUbicacion($area);
 
-        $fechaEntrega = $this->parseDate($this->mappedValue($cells, $map, 'fecha_entrega'));
-        $fechaRecepcion = $this->parseDate($this->mappedValue($cells, $map, 'fecha_recepcion'));
-        $fechaCompra = $this->parseDate($this->mappedValue($cells, $map, 'fecha_compra'));
-        $fechaIngreso = $this->parseDate($this->mappedValue($cells, $map, 'fecha_ingreso'));
+        $fechaEntregaRaw = $this->mappedValue($cells, $map, 'fecha_entrega');
+        $fechaRecepcionRaw = $this->mappedValue($cells, $map, 'fecha_recepcion');
+        $fechaCompraRaw = $this->mappedValue($cells, $map, 'fecha_compra');
+        $fechaIngresoRaw = $this->mappedValue($cells, $map, 'fecha_ingreso');
+
+        $fechaEntrega = $this->parseDate($fechaEntregaRaw);
+        $fechaRecepcion = $this->parseDate($fechaRecepcionRaw);
+        $fechaCompra = $this->parseDate($fechaCompraRaw);
+        $fechaIngreso = $this->parseDate($fechaIngresoRaw);
+
+        foreach ([
+            'fecha de entrega' => [$fechaEntregaRaw, $fechaEntrega],
+            'fecha de recepción' => [$fechaRecepcionRaw, $fechaRecepcion],
+            'fecha de compra' => [$fechaCompraRaw, $fechaCompra],
+            'fecha de ingreso' => [$fechaIngresoRaw, $fechaIngreso],
+        ] as $label => [$raw, $parsed]) {
+            if ($this->cellString($raw) !== '' && $parsed === null && ! is_numeric($raw)) {
+                throw new \InvalidArgumentException("No se pudo interpretar {$label}: ".$this->cellString($raw));
+            }
+        }
 
         // Preferencias: entrega = préstamo; ingreso separado; recepción/compra no se mezclan con entrega.
         if ($fechaEntrega === null && $fechaRecepcion !== null && ! isset($map['fecha_entrega'])) {
@@ -436,14 +553,38 @@ class InventoryExcelImporter
         }
 
         $entregadoRaw = $this->mappedString($cells, $map, 'entregado');
-        $revisado = $this->parseBoolish($entregadoRaw);
+        $revisado = $entregadoRaw === '' ? false : $this->parseBoolish($entregadoRaw);
         $activoRaw = $this->mappedString($cells, $map, 'activo');
-        $activo = $activoRaw === '' ? true : (bool) $this->parseBoolish($activoRaw);
+        $activo = $activoRaw === ''
+            ? $this->activoFromEstado($estado)
+            : (bool) $this->parseBoolish($activoRaw);
 
         $leasingId = $this->resolveLeasingId(
             $this->mappedString($cells, $map, 'leasing'),
             $leasingHint
         );
+
+        $ram = isset($map['ram'])
+            ? Str::limit($this->normalizeCapacity($this->mappedString($cells, $map, 'ram')), 50, '') ?: null
+            : null;
+        $disco = null;
+        if (isset($map['disco']) || isset($map['tipo_disco'])) {
+            $cap = isset($map['disco'])
+                ? $this->normalizeCapacity($this->mappedString($cells, $map, 'disco'))
+                : '';
+            $tipoDisco = isset($map['tipo_disco'])
+                ? $this->mappedString($cells, $map, 'tipo_disco')
+                : '';
+            if ($tipoDisco !== '' && $cap !== '') {
+                $disco = Str::limit(trim($tipoDisco.' '.$cap), 50, '');
+            } elseif ($cap !== '') {
+                $disco = Str::limit($cap, 50, '');
+            } elseif ($tipoDisco !== '') {
+                $disco = Str::limit($tipoDisco, 50, '');
+            }
+        }
+
+        $proveedorId = $this->ensureProveedor($this->mappedString($cells, $map, 'proveedor'));
 
         $payload = [
             'Hw_Nombre' => Str::limit($nombreEquipo, 50, ''),
@@ -454,12 +595,8 @@ class InventoryExcelImporter
                 ? Str::limit($this->mappedString($cells, $map, 'placa'), 50, '') ?: null
                 : null,
             'ProcesadorID' => $procesadorId,
-            'Hw_Ram' => isset($map['ram'])
-                ? Str::limit($this->normalizeCapacity($this->mappedString($cells, $map, 'ram')), 50, '') ?: null
-                : null,
-            'Hw_Disco_Duro' => isset($map['disco'])
-                ? Str::limit($this->normalizeCapacity($this->mappedString($cells, $map, 'disco'), 'SSD '), 50, '') ?: null
-                : null,
+            'Hw_Ram' => $ram,
+            'Hw_Disco_Duro' => $disco,
             'Hw_FechaCompra' => $fechaCompra,
             'Hw_FechaEntrega' => $fechaEntrega,
             'Hw_FechaIngresoInventario' => $fechaIngreso,
@@ -468,7 +605,7 @@ class InventoryExcelImporter
             'MonitorID' => null,
             'UsuarioInvID' => $usuarioId,
             'PropietarioID' => Propietario::query()->value('PropietarioID'),
-            'ProveedorID' => Proveedor::query()->value('ProveedorID') ?? 'PROV001',
+            'ProveedorID' => $proveedorId,
             'LeasingID' => $leasingId,
             'UbicacionId' => $ubicacionId,
             'SeguroID' => Seguro::query()->value('SeguroID'),
@@ -549,13 +686,15 @@ class InventoryExcelImporter
             'Hw_FechaIngresoInventario' => 'fecha_ingreso',
             'MacEthernet' => 'mac_ethernet',
             'MacWireless' => 'mac_wireless',
+            'ProveedorID' => 'proveedor',
         ];
 
         foreach ($optional as $column => $field) {
             $hasField = isset($map[$field])
                 || ($field === 'fecha_compra' && (isset($map['fecha_recepcion']) || isset($map['fecha_compra'])))
                 || ($field === 'fecha_entrega' && (isset($map['fecha_entrega']) || isset($map['fecha_recepcion'])))
-                || ($field === 'procesador' && isset($map['velocidad']));
+                || ($field === 'procesador' && isset($map['velocidad']))
+                || ($field === 'disco' && isset($map['tipo_disco']));
 
             if (! $hasField) {
                 unset($payload[$column]);
@@ -772,13 +911,23 @@ class InventoryExcelImporter
     }
 
     /**
-     * @return array{0: string, 1: ?string}
+     * @return array{0: string, 1: ?string, 2: string}
      */
     private function splitUsuarioYCaja(string $raw): array
     {
         $raw = trim($raw);
         if ($raw === '') {
-            return ['', null];
+            return ['', null, ''];
+        }
+
+        $correoFromUser = '';
+        // Dominio\usuario (p. ej. INDUMA\practicante.infra)
+        if (preg_match('/^[^\\\\]+\\\\(.+)$/', $raw, $m)) {
+            $local = trim($m[1]);
+            $raw = $local;
+            if ($local !== '' && str_contains($local, '.')) {
+                $correoFromUser = Str::lower($local).'@induma.com';
+            }
         }
 
         $area = null;
@@ -793,7 +942,105 @@ class InventoryExcelImporter
         // Drop trailing free-text notes glued to the name.
         $raw = preg_replace('/\b(esta en|está en|pyp)\b.*$/iu', '', $raw) ?? $raw;
 
-        return [trim($raw), $area];
+        return [trim($raw), $area, $correoFromUser];
+    }
+
+    private function isMetaSheet(string $name): bool
+    {
+        $norm = Str::lower(Str::ascii(trim($name)));
+
+        return in_array($norm, self::META_SHEET_NAMES, true);
+    }
+
+    private function tipoHintFromSheetName(string $name): ?string
+    {
+        $n = Str::lower(Str::ascii($name));
+
+        return match (true) {
+            Str::contains($n, 'portatil') => 'Portátil',
+            Str::contains($n, 'escritorio') => 'Escritorio',
+            Str::contains($n, 'impresora') => 'Impresora',
+            Str::contains($n, 'camara') => 'Cámara',
+            Str::contains($n, 'ups') => 'UPS',
+            Str::contains($n, 'tablet') => 'Tablet',
+            Str::contains($n, 'celular') || Str::contains($n, 'movil') => 'Celular',
+            Str::contains($n, 'servidor') => 'Servidor',
+            Str::contains($n, 'nas') => 'NAS',
+            Str::contains($n, 'nvr') || Str::contains($n, 'dvr') => 'NVR',
+            default => null,
+        };
+    }
+
+    private function readCellValue(Worksheet $sheet, int $col, int $row): mixed
+    {
+        $cell = $sheet->getCell([$col, $row]);
+        try {
+            return $cell->getCalculatedValue();
+        } catch (Throwable) {
+            return $cell->getValue();
+        }
+    }
+
+    private function normalizeMarcaNombre(string $marca): string
+    {
+        $marca = trim($marca);
+        if ($marca === '') {
+            return '';
+        }
+
+        $lower = Str::lower($marca);
+        if (Str::startsWith($lower, 'dell')) {
+            return 'Dell';
+        }
+        if (Str::startsWith($lower, 'hp') || Str::startsWith($lower, 'hewlett')) {
+            return 'HP';
+        }
+        if (Str::startsWith($lower, 'lenovo')) {
+            return 'Lenovo';
+        }
+
+        return $marca;
+    }
+
+    private function activoFromEstado(string $estado): bool
+    {
+        $v = Str::lower(Str::ascii(trim($estado)));
+
+        return ! in_array($v, [
+            'dado de baja',
+            'baja',
+            'inactivo',
+            'retirado',
+            'fuera de servicio',
+        ], true);
+    }
+
+    private function ensureProveedor(string $nombre): string
+    {
+        $nombre = Str::limit(trim($nombre), 50, '');
+        if ($nombre === '') {
+            return (string) (Proveedor::query()->value('ProveedorID') ?? 'PROV001');
+        }
+
+        $existing = Proveedor::query()
+            ->whereRaw('lower(Nombre) = ?', [Str::lower($nombre)])
+            ->first();
+        if ($existing) {
+            return (string) $existing->ProveedorID;
+        }
+
+        $id = 'PROV'.Str::upper(Str::limit(preg_replace('/[^A-Za-z0-9]/', '', Str::ascii($nombre)) ?: 'X', 6, ''));
+        $base = $id;
+        $n = 1;
+        while (Proveedor::query()->where('ProveedorID', $id)->exists()) {
+            $n++;
+            $id = Str::limit($base, 6, '').$n;
+        }
+
+        return (string) Proveedor::create([
+            'ProveedorID' => $id,
+            'Nombre' => $nombre,
+        ])->ProveedorID;
     }
 
     private function uniqueEmail(string $correo, string $fallbackId): string

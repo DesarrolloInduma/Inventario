@@ -20,7 +20,7 @@
             <label class="text-sm font-semibold text-slate-600">Nombre completo *<input name="usuario_nombre" :required="!esSimple" maxlength="50" value="{{ old('usuario_nombre',$hardware->usuarioInv?->UsuarioInvNombre ?? '') }}" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"></label>
             <label class="text-sm font-semibold text-slate-600">Cargo<input name="usuario_cargo" maxlength="50" value="{{ old('usuario_cargo',$hardware->usuarioInv?->UsuarioInvCargo ?? '') }}" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"></label>
             <label class="text-sm font-semibold text-slate-600">Área *<input name="usuario_area" :required="!esSimple" maxlength="50" value="{{ old('usuario_area',$hardware->usuarioInv?->UsuarioInvArea ?? '') }}" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"></label>
-            <label class="text-sm font-semibold text-slate-600 sm:col-span-2 lg:col-span-4">Correo electrónico *<input type="email" name="usuario_correo" :required="!esSimple" maxlength="50" value="{{ old('usuario_correo',$hardware->usuarioInv?->UsuarioInvCorreo ?? '') }}" placeholder="usuario@empresa.com" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"></label>
+            <label class="text-sm font-semibold text-slate-600 sm:col-span-2 lg:col-span-4">Correo electrónico * (@induma.com)<input type="email" name="usuario_correo" :required="!esSimple" maxlength="50" value="{{ old('usuario_correo',$hardware->usuarioInv?->UsuarioInvCorreo ?? '') }}" placeholder="usuario@induma.com" pattern=".+@induma\.com$" title="Debe terminar en @induma.com" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"></label>
         </div>
     </fieldset>
 </section>
@@ -116,6 +116,47 @@
     </fieldset>
 </section>
 @endunless
+
+<section class="rounded-3xl border border-slate-200 bg-white shadow-card">
+    <header class="border-b border-slate-100 px-6 py-4">
+        <h3 class="font-bold text-slate-700"><i class="bi bi-building mr-2 text-brand-600"></i><span x-show="!esSimple">8. </span>Asignación y contrato</h3>
+        <p class="mt-1 text-xs text-slate-400">Obligatorio: sin auto-asignación del primer registro del catálogo.</p>
+    </header>
+    <div class="grid gap-4 p-6 sm:grid-cols-2">
+        <label class="text-sm font-semibold text-slate-600">Propietario *
+            <select name="PropietarioID" required class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm">
+                <option value="">Seleccione...</option>
+                @foreach($propietarios as $p)
+                    <option value="{{ $p->PropietarioID }}" @selected(old('PropietarioID', $hardware->PropietarioID ?? '') == $p->PropietarioID)>{{ $p->Nombre }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label class="text-sm font-semibold text-slate-600">Proveedor *
+            <select name="ProveedorID" required class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm">
+                <option value="">Seleccione...</option>
+                @foreach($proveedores as $p)
+                    <option value="{{ $p->ProveedorID }}" @selected(old('ProveedorID', $hardware->ProveedorID ?? '') == $p->ProveedorID)>{{ $p->Nombre }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label class="text-sm font-semibold text-slate-600">Leasing / contrato *
+            <select name="LeasingID" required class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm">
+                <option value="">Seleccione...</option>
+                @foreach($leasings as $l)
+                    <option value="{{ $l->LeasingID }}" @selected(old('LeasingID', $hardware->LeasingID ?? '') == $l->LeasingID)>{{ $l->Entidad }} — {{ $l->Contrato }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label class="text-sm font-semibold text-slate-600">Ubicación *
+            <select name="UbicacionId" required class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm">
+                <option value="">Seleccione...</option>
+                @foreach($ubicaciones as $u)
+                    <option value="{{ $u->UbicacionId }}" @selected(old('UbicacionId', $hardware->UbicacionId ?? '') == $u->UbicacionId)>{{ $u->UbicacionNombre }}</option>
+                @endforeach
+            </select>
+        </label>
+    </div>
+</section>
 
 <div class="sticky bottom-4 flex justify-between rounded-2xl border border-slate-200 bg-white/90 p-3 shadow-pop"><a href="{{ route($rutaIndice) }}" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-500">Cancelar</a><button :disabled="enviando" class="rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-bold text-white"><i class="bi bi-save mr-2"></i><span x-show="!enviando">{{ $esEdicion ? 'Guardar cambios' : 'Crear equipo' }}</span><span x-show="enviando" x-cloak>Guardando...</span></button></div>
 </div></form>

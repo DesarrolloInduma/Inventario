@@ -21,11 +21,15 @@ class InventoryImportController extends Controller
                 'required',
                 'file',
                 'max:10240',
-                'mimes:xlsx,xlsm,xls',
+                // Windows/finfo often reports xlsx as application/zip or octet-stream;
+                // validate by extension (and accept common Excel MIME types as backup).
+                'extensions:xlsx,xlsm,xls',
+                'mimetypes:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.ms-excel,application/zip,application/octet-stream,application/CDFV2',
             ],
         ], [
             'archivo.required' => 'Seleccione un archivo Excel.',
-            'archivo.mimes' => 'Solo se admiten archivos .xlsx, .xlsm o .xls.',
+            'archivo.extensions' => 'Solo se admiten archivos .xlsx, .xlsm o .xls.',
+            'archivo.mimetypes' => 'Solo se admiten archivos .xlsx, .xlsm o .xls.',
             'archivo.max' => 'El archivo no puede superar 10 MB.',
         ]);
 

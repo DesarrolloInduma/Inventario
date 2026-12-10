@@ -17,6 +17,11 @@ use App\Models\Seguro;
 use App\Models\Tipo;
 use App\Models\Ubicacion;
 use App\Models\UsuarioInv;
+use App\Services\HardwareBitacora;
+use App\Services\HardwareHistorial;
+use App\Services\HardwareQr;
+use App\Support\ActaUpload;
+use App\Support\IndumaEmail;
 use App\Support\SqlServer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -150,6 +155,14 @@ class HardwareController extends Controller
 
         $this->handleActaUpload($request, $hardware, 'acta_archivo', 'acta_titulo');
 
+        app(HardwareBitacora::class)->registrarCambio(
+            $hardware->fresh(['tipo', 'monitor', 'usuarioInv']),
+            [],
+            $hardware->only(array_keys($data)),
+            $request->user(),
+            'alta'
+        );
+
         return redirect()
             ->route('hardware.show', $data['Hw_Serial'])
             ->with('ok', 'Equipo creado correctamente.');
@@ -224,6 +237,10 @@ class HardwareController extends Controller
         $data = $this->validated($request, $serial, $esSimple);
 
         unset($data['Hw_Serial']);
+        $before = $hardware->only([
+            'Hw_Nombre', 'UsuarioInvID', 'PropietarioID', 'ProveedorID', 'LeasingID', 'UbicacionId',
+            'TipoID', 'ModeloID', 'Hw_FechaEntrega', 'Hw_FechaIngresoInventario', 'Hw_Estado', 'Activo', 'Revisado',
+        ]);
         $hardware->update($data);
         $hardware->dispositivos()->sync($esSimple ? [] : $request->input('dispositivos', []));
         $hardware->softwaresNoLicenciados()->sync($esSimple ? [] : $request->input('software_no_licenciado', []));
@@ -231,33 +248,92 @@ class HardwareController extends Controller
 
         $this->handleActaUpload($request, $hardware, 'acta_archivo', 'acta_titulo');
 
+        $fresh = $hardware->fresh(['tipo', 'monitor', 'usuarioInv', 'ubicacion']);
+        $after = $fresh->only(array_keys($before));
+        $motivo = $request->input('motivo_movimiento');
+        $historialFields = app(HardwareHistorial::class)->registrarDesdeDiff(
+            $fresh,
+            $before,
+            $after,
+            $request->user(),
+            is_string($motivo) ? $motivo : null
+        );
+        app(HardwareBitacora::class)->registrarCambio(
+            $fresh,
+            $before,
+            $after,
+            $request->user(),
+            'actualización',
+            $historialFields
+        );
+
         return redirect()
             ->route('hardware.show', $serial)
             ->with('ok', 'Equipo actualizado correctamente.');
     }
 
-    public function destroy(string $serial)
+    public function destroy(Request $request, string $serial)
     {
-        if (!auth()->user()->esAdmin()) {
+        if (! auth()->user()->esAdmin()) {
             abort(403, 'Solo un administrador puede dar de baja equipos.');
         }
 
+        $data = $request->validate([
+            'motivo' => ['nullable', 'string', 'max:300'],
+        ]);
+
         $hardware = Hardware::findOrFail($serial);
+        $before = ['Activo' => $hardware->Activo];
         $hardware->update(['Activo' => false]);
+        $fresh = $hardware->fresh(['tipo', 'monitor', 'usuarioInv']);
+        app(HardwareHistorial::class)->registrar(
+            $fresh,
+            HardwareHistorial::TIPO_BAJA,
+            'Activo',
+            'Inactivo',
+            $request->user(),
+            $data['motivo'] ?? null
+        );
+        app(HardwareBitacora::class)->registrarCambio(
+            $fresh,
+            $before,
+            ['Activo' => false],
+            $request->user(),
+            'baja',
+            ['Activo']
+        );
 
         return redirect()
             ->route('hardware.index')
             ->with('ok', "Equipo {$serial} dado de baja.");
     }
 
-    public function restore(string $serial)
+    public function restore(Request $request, string $serial)
     {
-        if (!auth()->user()->esAdmin()) {
+        if (! auth()->user()->esAdmin()) {
             abort(403, 'Solo un administrador puede reactivar equipos.');
         }
 
         $hardware = Hardware::findOrFail($serial);
+        $before = ['Activo' => $hardware->Activo];
         $hardware->update(['Activo' => true]);
+        $fresh = $hardware->fresh(['tipo', 'monitor', 'usuarioInv']);
+        app(HardwareHistorial::class)->registrar(
+            $fresh,
+            HardwareHistorial::TIPO_REACTIVACION,
+            'Inactivo',
+            'Activo',
+            $request->user(),
+            $request->input('motivo')
+        );
+        app(HardwareBitacora::class)->registrarCambio(
+            $fresh,
+            $before,
+            ['Activo' => true],
+            $request->user(),
+            'reactivación',
+            ['Activo']
+        );
 
         return redirect()
             ->route('hardware.show', $serial)
@@ -319,6 +395,7 @@ class HardwareController extends Controller
         $data = $request->validate([
             'UsuarioActual' => ['required', 'string', 'max:30'],
             'FechaCambio' => ['required', 'date'],
+            'Motivo' => ['nullable', 'string', 'max:300'],
         ]);
 
         $usuarioNombre = trim($data['UsuarioActual']);
@@ -326,23 +403,55 @@ class HardwareController extends Controller
             ->whereRaw(SqlServer::lowerEquals('UsuarioInvNombre'), [$usuarioNombre])
             ->first();
 
-        if (!$usuario) {
-            $usuarioId = strtoupper(Str::slug($usuarioNombre, '')) ?: 'USR-' . Str::random(4);
+        if (! $usuario) {
+            $usuarioId = strtoupper(Str::slug($usuarioNombre, '')) ?: 'USR-'.Str::random(4);
             $usuario = UsuarioInv::create([
                 'UsuarioInvID' => $usuarioId,
                 'UsuarioInvNombre' => $usuarioNombre,
                 'UsuarioInvArea' => 'Sin asignar',
-                'UsuarioInvCorreo' => $usuarioId . '@induma.com',
+                'UsuarioInvCorreo' => Str::lower($usuarioId).'@induma.com',
             ]);
         }
 
+        $anterior = $hardware->usuarioInv?->UsuarioInvNombre ?? 'Sin asignar';
         $hardware->update(['UsuarioInvID' => $usuario->UsuarioInvID]);
-        $hardware->cambiosDeUsuario()->create([
-            'UsuarioActual' => $usuarioNombre,
-            'FechaCambio' => $data['FechaCambio'],
-        ]);
+        app(HardwareHistorial::class)->registrar(
+            $hardware->fresh(['usuarioInv']),
+            HardwareHistorial::TIPO_USUARIO,
+            $anterior,
+            $usuarioNombre,
+            $request->user(),
+            $data['Motivo'] ?? null,
+            new \DateTimeImmutable($data['FechaCambio'])
+        );
 
         return back()->with('ok', 'Cambio de usuario registrado.');
+    }
+
+    /** Ficha pública-segura (sin fechas admin); usada por el QR. */
+    public function ficha(string $serial)
+    {
+        $hardware = Hardware::with([
+            'tipo', 'modelo.marca', 'usuarioInv', 'ubicacion', 'propietario',
+        ])->findOrFail($serial);
+
+        return view('hardware.ficha', [
+            'hardware' => $hardware,
+            'mostrarFechasAdmin' => false,
+        ]);
+    }
+
+    /** Etiqueta imprimible con QR estable hacia la ficha. */
+    public function etiqueta(string $serial, HardwareQr $qr)
+    {
+        $hardware = Hardware::with(['tipo', 'modelo.marca', 'usuarioInv'])->findOrFail($serial);
+        $url = $qr->fichaUrl($hardware);
+
+        return view('hardware.etiqueta', [
+            'hardware' => $hardware,
+            'qrUrl' => $url,
+            'qrSvg' => $qr->svgDataUri($url),
+        ]);
     }
 
     public function storeActa(Request $request, string $serial)
@@ -350,31 +459,11 @@ class HardwareController extends Controller
         $hardware = Hardware::findOrFail($serial);
 
         $request->validate([
-            'archivo' => ['required', 'file', 'max:25600'], // hasta 25MB
+            'archivo' => ActaUpload::rules(true),
             'titulo' => ['nullable', 'string', 'max:150'],
-        ]);
+        ], ActaUpload::messages('archivo'));
 
-        $file = $request->file('archivo');
-        $originalName = $file->getClientOriginalName();
-        $mime = $file->getClientMimeType() ?: 'application/octet-stream';
-        $size = $file->getSize();
-        $filename = uniqid() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '_', $originalName);
-        $relativeDir = "actas/{$serial}";
-        
-        $destinationPath = storage_path("app/public/{$relativeDir}");
-        if (!is_dir($destinationPath)) {
-            mkdir($destinationPath, 0755, true);
-        }
-        $file->move($destinationPath, $filename);
-        $path = "{$relativeDir}/{$filename}";
-
-        $hardware->actas()->create([
-            'nombre_original' => $originalName,
-            'archivo_path' => $path,
-            'titulo' => $request->filled('titulo') ? $request->input('titulo') : pathinfo($originalName, PATHINFO_FILENAME),
-            'mime_type' => $mime,
-            'tamanio' => $size,
-        ]);
+        $this->persistActaFile($request->file('archivo'), $hardware, $request->input('titulo'));
 
         return back()->with('ok', 'Acta o documento adjuntado correctamente.');
     }
@@ -522,10 +611,10 @@ class HardwareController extends Controller
             'UsuarioInvID' => $esSimple
                 ? ['nullable', 'string', 'exists:UsuarioInv,UsuarioInvID']
                 : ['required', 'string', 'exists:UsuarioInv,UsuarioInvID'],
-            'PropietarioID' => ['nullable', 'integer', 'exists:Propietario,PropietarioID'],
-            'ProveedorID' => ['nullable', 'string', 'exists:Proveedor,ProveedorID'],
-            'LeasingID' => ['nullable', 'integer', 'exists:Leasing,LeasingID'],
-            'UbicacionId' => ['nullable', 'integer', 'exists:Ubicacion,UbicacionId'],
+            'PropietarioID' => ['required', 'integer', 'exists:Propietario,PropietarioID'],
+            'ProveedorID' => ['required', 'string', 'exists:Proveedor,ProveedorID'],
+            'LeasingID' => ['required', 'integer', 'exists:Leasing,LeasingID'],
+            'UbicacionId' => ['required', 'integer', 'exists:Ubicacion,UbicacionId'],
             'SeguroID' => ['nullable', 'integer', 'exists:Seguro,SeguroID'],
             'Revisado' => ['nullable', 'boolean'],
             'Activo' => ['nullable', 'boolean'],
@@ -533,7 +622,14 @@ class HardwareController extends Controller
             'Hw_Estado' => ['nullable', 'string', 'max:50'],
             'MacEthernet' => ['nullable', 'string', 'max:50', SqlServer::uniqueRule('Hardware', 'MacEthernet', $ignoreSerial, 'Hw_Serial')],
             'MacWireless' => ['nullable', 'string', 'max:50', SqlServer::uniqueRule('Hardware', 'MacWireless', $ignoreSerial, 'Hw_Serial')],
-        ]);
+            'acta_archivo' => ActaUpload::rules(false),
+            'acta_titulo' => ['nullable', 'string', 'max:150'],
+        ], array_merge(ActaUpload::messages('acta_archivo'), [
+            'PropietarioID.required' => 'Seleccione un propietario.',
+            'ProveedorID.required' => 'Seleccione un proveedor.',
+            'LeasingID.required' => 'Seleccione un contrato de leasing.',
+            'UbicacionId.required' => 'Seleccione una ubicación.',
+        ]));
 
         foreach (['Revisado', 'Activo'] as $flag) {
             $data[$flag] = $request->boolean($flag);
@@ -548,12 +644,10 @@ class HardwareController extends Controller
             $data['Hw_Estado'] = null;
             $data['MacEthernet'] = null;
             $data['MacWireless'] = null;
-        } else {
-            $data['MonitorID'] ??= Monitor::query()->value('MonitorID');
         }
-        $data['PropietarioID'] ??= Propietario::query()->value('PropietarioID');
-        $data['ProveedorID'] ??= Proveedor::query()->value('ProveedorID');
-        $data['LeasingID'] ??= Leasing::query()->value('LeasingID');
+
+        // No auto-asignar catálogos: deben venir del formulario.
+        unset($data['acta_archivo'], $data['acta_titulo']);
 
         return $data;
     }
@@ -565,7 +659,12 @@ class HardwareController extends Controller
             'usuario_nombre' => ['required', 'string', 'max:50'],
             'usuario_cargo' => ['nullable', 'string', 'max:50'],
             'usuario_area' => ['required', 'string', 'max:50'],
-            'usuario_correo' => ['required', 'email', 'max:50', SqlServer::uniqueRule('UsuarioInv', 'UsuarioInvCorreo', $request->input('usuario_id'), 'UsuarioInvID')],
+            'usuario_correo' => array_merge(
+                IndumaEmail::rules(true),
+                [SqlServer::uniqueRule('UsuarioInv', 'UsuarioInvCorreo', $request->input('usuario_id'), 'UsuarioInvID')]
+            ),
+        ], [
+            'usuario_correo.ends_with' => IndumaEmail::message(),
         ]);
 
         UsuarioInv::updateOrCreate(
@@ -596,28 +695,38 @@ class HardwareController extends Controller
 
     private function handleActaUpload(Request $request, Hardware $hardware, string $fileInput = 'acta_archivo', string $titleInput = 'acta_titulo'): ?HardwareActa
     {
-        if (!$request->hasFile($fileInput)) {
+        if (! $request->hasFile($fileInput)) {
             return null;
         }
 
-        $file = $request->file($fileInput);
+        // Ya validado en validated()/storeActa; revalidar por seguridad en create/update.
+        $request->validate([
+            $fileInput => ActaUpload::rules(true),
+            $titleInput => ['nullable', 'string', 'max:150'],
+        ], ActaUpload::messages($fileInput));
+
+        return $this->persistActaFile($request->file($fileInput), $hardware, $request->input($titleInput));
+    }
+
+    private function persistActaFile(\Illuminate\Http\UploadedFile $file, Hardware $hardware, ?string $titulo = null): HardwareActa
+    {
         $originalName = $file->getClientOriginalName();
         $mime = $file->getClientMimeType() ?: 'application/octet-stream';
         $size = $file->getSize();
-        $filename = uniqid() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '_', $originalName);
+        $filename = uniqid().'_'.preg_replace('/[^a-zA-Z0-9._-]/', '_', $originalName);
         $relativeDir = "actas/{$hardware->Hw_Serial}";
-        
-        $destinationPath = storage_path("app/public/{$relativeDir}");
-        if (!is_dir($destinationPath)) {
-            mkdir($destinationPath, 0755, true);
+
+        $path = $file->storeAs($relativeDir, $filename, 'public');
+        if ($path === false) {
+            throw new \RuntimeException("No se pudo guardar el archivo de acta en {$relativeDir}.");
         }
-        $file->move($destinationPath, $filename);
-        $path = "{$relativeDir}/{$filename}";
 
         return $hardware->actas()->create([
             'nombre_original' => $originalName,
             'archivo_path' => $path,
-            'titulo' => $request->filled($titleInput) ? $request->input($titleInput) : pathinfo($originalName, PATHINFO_FILENAME),
+            'titulo' => ($titulo !== null && trim($titulo) !== '')
+                ? $titulo
+                : pathinfo($originalName, PATHINFO_FILENAME),
             'mime_type' => $mime,
             'tamanio' => $size,
         ]);

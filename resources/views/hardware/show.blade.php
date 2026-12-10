@@ -38,13 +38,22 @@
             <a href="{{ route('auditorias.create', $hardware->Hw_Serial) }}" class="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20 active:scale-[.98]">
                 <i class="bi bi-clipboard2-check"></i> Auditar
             </a>
+            <a href="{{ route('hardware.etiqueta', $hardware->Hw_Serial) }}" class="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20 active:scale-[.98]">
+                <i class="bi bi-qr-code"></i> Etiqueta QR
+            </a>
+            <a href="{{ route('hardware.ficha', $hardware->Hw_Serial) }}" class="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20 active:scale-[.98]">
+                <i class="bi bi-card-heading"></i> Ficha
+            </a>
             @if(auth()->user()->esAdmin())
-                                <form method="POST" action="{{ $hardware->Activo ? route('hardware.destroy', $hardware->Hw_Serial) : route('hardware.restore', $hardware->Hw_Serial) }}"
-                                            data-confirm="{{ $hardware->Activo ? 'El equipo se marcará como inactivo y conservará sus registros.' : 'El equipo se marcará como activo nuevamente.' }}"
-                      class="ml-auto">
-                                        @csrf @method($hardware->Activo ? 'DELETE' : 'PATCH')
-                                        <button class="inline-flex items-center gap-2 rounded-xl {{ $hardware->Activo ? 'bg-red-500/15 text-red-200 ring-red-400/30 hover:bg-red-500/25' : 'bg-emerald-500/15 text-emerald-200 ring-emerald-400/30 hover:bg-emerald-500/25' }} px-4 py-2 text-sm font-semibold ring-1 transition active:scale-[.98]">
-                                                <i class="bi {{ $hardware->Activo ? 'bi-archive' : 'bi-arrow-counterclockwise' }}"></i> {{ $hardware->Activo ? 'Dar de baja' : 'Reactivar' }}
+                <form method="POST" action="{{ $hardware->Activo ? route('hardware.destroy', $hardware->Hw_Serial) : route('hardware.restore', $hardware->Hw_Serial) }}"
+                      data-confirm="{{ $hardware->Activo ? 'El equipo se marcará como inactivo y conservará sus registros.' : 'El equipo se marcará como activo nuevamente.' }}"
+                      class="ml-auto flex flex-wrap items-center gap-2">
+                    @csrf @method($hardware->Activo ? 'DELETE' : 'PATCH')
+                    @if($hardware->Activo)
+                        <input type="text" name="motivo" maxlength="300" placeholder="Motivo de baja (opc.)" class="w-44 rounded-xl border-0 bg-white/10 px-3 py-2 text-xs text-white placeholder:text-white/50 ring-1 ring-white/20">
+                    @endif
+                    <button class="inline-flex items-center gap-2 rounded-xl {{ $hardware->Activo ? 'bg-red-500/15 text-red-200 ring-red-400/30 hover:bg-red-500/25' : 'bg-emerald-500/15 text-emerald-200 ring-emerald-400/30 hover:bg-emerald-500/25' }} px-4 py-2 text-sm font-semibold ring-1 transition active:scale-[.98]">
+                        <i class="bi {{ $hardware->Activo ? 'bi-archive' : 'bi-arrow-counterclockwise' }}"></i> {{ $hardware->Activo ? 'Dar de baja' : 'Reactivar' }}
                     </button>
                 </form>
             @endif
@@ -226,25 +235,43 @@
 
     <div class="rounded-3xl border border-slate-200 bg-white shadow-card" x-data="{ open: true, more: false, limit: 3 }">
         <button type="button" @click="open = !open" class="flex w-full items-center justify-between gap-3 border-b border-slate-100 px-6 py-4 text-left">
-            <h3 class="text-sm font-bold text-slate-700">Cambio de usuario <span class="font-semibold text-slate-400">({{ $cambiosLista->count() }})</span></h3>
+            <h3 class="text-sm font-bold text-slate-700">Historial de movimientos <span class="font-semibold text-slate-400">({{ $cambiosLista->count() }})</span></h3>
             <i class="bi bi-chevron-down text-slate-400 transition" :class="open && 'rotate-180'"></i>
         </button>
         <div x-show="open" x-cloak>
             <form method="POST" action="{{ route('hardware.user-changes.store', $hardware->Hw_Serial) }}" class="space-y-3 border-b border-slate-50 px-6 py-4">
                 @csrf
-                <input name="UsuarioActual" required maxlength="30" placeholder="Usuario actual" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+                <input name="UsuarioActual" required maxlength="30" placeholder="Nuevo usuario asignado" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
                 <input type="date" name="FechaCambio" value="{{ now()->format('Y-m-d') }}" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
-                <button class="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700">Registrar cambio</button>
+                <input name="Motivo" maxlength="300" placeholder="Motivo (opcional)" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+                <button class="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700">Registrar cambio de usuario</button>
             </form>
             <ul class="divide-y divide-slate-50 px-6">
-                @forelse($cambiosLista as $i => $cambio)
-                    <li class="py-3 text-sm text-slate-600" x-show="more || {{ $i }} < limit">
-                        {{ $cambio->UsuarioActual }}
-                        <small class="mt-0.5 block text-xs text-slate-400">{{ optional($cambio->FechaCambio)->format('d/m/Y') }}</small>
-                    </li>
-                @empty
-                    <li class="py-4 text-center text-xs text-slate-400">Sin cambios registrados.</li>
-                @endforelse
+                @if($cambiosLista->isEmpty())
+                    <li class="py-4 text-center text-xs text-slate-400">Sin movimientos registrados.</li>
+                @else
+                    @foreach($cambiosLista as $i => $cambio)
+                        @php($tipo = $cambio->TipoMovimiento ?: 'usuario')
+                        @php($etiquetaTipo = ['usuario' => 'Usuario', 'ubicacion' => 'Ubicación', 'baja' => 'Baja', 'reactivacion' => 'Reactivación'][$tipo] ?? ucfirst($tipo))
+                        <li class="py-3 text-sm text-slate-600" x-show="more || {{ $i }} < limit">
+                            <span class="inline-flex rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">{{ $etiquetaTipo }}</span>
+                            @if($cambio->ValorAnterior || $cambio->ValorNuevo)
+                                <span class="mt-1 block">
+                                    <span class="text-slate-400">{{ $cambio->ValorAnterior ?: '—' }}</span>
+                                    <span class="mx-1 text-slate-300">→</span>
+                                    <span class="font-semibold text-slate-700">{{ $cambio->ValorNuevo ?: ($cambio->UsuarioActual ?: '—') }}</span>
+                                </span>
+                            @else
+                                <span class="mt-1 block font-semibold text-slate-700">{{ $cambio->UsuarioActual }}</span>
+                            @endif
+                            <small class="mt-0.5 block text-xs text-slate-400">
+                                {{ optional($cambio->FechaCambio)->format('d/m/Y') }}
+                                @if($cambio->RegistradoPor) · {{ $cambio->RegistradoPor }} @endif
+                                @if($cambio->Motivo) · {{ $cambio->Motivo }} @endif
+                            </small>
+                        </li>
+                    @endforeach
+                @endif
             </ul>
             @if($cambiosLista->count() > 3)
                 <div class="border-t border-slate-50 px-6 py-3">
