@@ -33,8 +33,14 @@ final class SqlServer
 
     public static function yearMonth(string $column): string
     {
-        if (self::pgsql()) {
+        $driver = DB::connection()->getDriverName();
+
+        if ($driver === 'pgsql') {
             return 'to_char('.self::qi($column).", 'YYYY-MM')";
+        }
+
+        if ($driver === 'sqlite') {
+            return "strftime('%Y-%m', {$column})";
         }
 
         return "FORMAT({$column}, 'yyyy-MM')";

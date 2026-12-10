@@ -24,6 +24,7 @@ Route::post('/logout', [LoginController::class, 'logout'])
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/dashboard/export.csv', [DashboardController::class, 'exportCsv'])->name('dashboard.export');
     Route::get('/alertas', [AlertasController::class, 'index'])->name('alertas.index');
     Route::post('/alertas/notificar', [AlertasController::class, 'notificar'])
         ->name('alertas.notificar')
