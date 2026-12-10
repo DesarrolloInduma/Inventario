@@ -33,12 +33,11 @@ class Phase3AlertasTest extends TestCase
 
         $admin = User::factory()->create([
             'role' => 'admin',
-            'email' => 'ops@induma.com',
+            'email' => 'ops@induma.com.co',
         ]);
 
         $base = $this->seedCatalog();
 
-        // Mantenimiento vencido: última hace 200 días, ciclo 180 → vencido
         Hardware::create(array_merge($base, [
             'Hw_Serial' => 'ALR-MANT',
             'Hw_Nombre' => 'Mant vencido',
@@ -54,7 +53,6 @@ class Phase3AlertasTest extends TestCase
             'mantenimiento_Recibe' => 'User',
         ]);
 
-        // Leasing próximo (10 días) → crítico
         $leasingPronto = Leasing::create([
             'Entidad' => 'LeaseSoon',
             'Contrato' => 'C-SOON',
@@ -70,7 +68,6 @@ class Phase3AlertasTest extends TestCase
             'Hw_FechaRenovacion' => now()->addDays(20)->toDateString(),
         ]));
 
-        // Sin responsable / sin ubicación
         Hardware::create(array_merge($base, [
             'Hw_Serial' => 'ALR-GAP',
             'Hw_Nombre' => 'Sin datos',
@@ -127,25 +124,12 @@ class Phase3AlertasTest extends TestCase
         $this->assertSame(2, $resumen['umbrales']['critical_days']);
     }
 
-    public function test_email_notification_to_induma_admins_when_enabled(): void
+    public function test_email_notification_to_configured_induma_recipients_when_enabled(): void
     {
         Mail::fake();
-        config(['alerts.email_enabled' => true]);
-
-        User::factory()->create([
-            'role' => 'admin',
-            'email' => 'admin.ops@induma.com',
-            'activo' => true,
-        ]);
-        User::factory()->create([
-            'role' => 'admin',
-            'email' => 'externo@gmail.com',
-            'activo' => true,
-        ]);
-        User::factory()->create([
-            'role' => 'consulta',
-            'email' => 'consulta@induma.com',
-            'activo' => true,
+        config([
+            'alerts.email_enabled' => true,
+            'alerts.email_recipients' => 'practicante.infra@induma.com.co, externo@gmail.com, viejo@induma.com',
         ]);
 
         $base = $this->seedCatalog();
@@ -157,18 +141,18 @@ class Phase3AlertasTest extends TestCase
             'LeasingID' => $base['LeasingID'],
         ]));
 
-        $admin = User::factory()->create(['role' => 'admin', 'email' => 'boss@induma.com']);
+        $admin = User::factory()->create(['role' => 'admin', 'email' => 'boss@induma.com.co']);
 
         $this->actingAs($admin)
             ->post(route('alertas.notificar'))
             ->assertRedirect()
             ->assertSessionHas('ok');
 
-        Mail::assertSent(AlertasResumenMail::class, 2);
-        Mail::assertSent(AlertasResumenMail::class, fn (AlertasResumenMail $mail) => $mail->hasTo('admin.ops@induma.com'));
-        Mail::assertSent(AlertasResumenMail::class, fn (AlertasResumenMail $mail) => $mail->hasTo('boss@induma.com'));
+        Mail::assertSent(AlertasResumenMail::class, 1);
+        Mail::assertSent(AlertasResumenMail::class, fn (AlertasResumenMail $mail) => $mail->hasTo('practicante.infra@induma.com.co'));
         Mail::assertNotSent(AlertasResumenMail::class, fn (AlertasResumenMail $mail) => $mail->hasTo('externo@gmail.com'));
-        Mail::assertNotSent(AlertasResumenMail::class, fn (AlertasResumenMail $mail) => $mail->hasTo('consulta@induma.com'));
+        Mail::assertNotSent(AlertasResumenMail::class, fn (AlertasResumenMail $mail) => $mail->hasTo('viejo@induma.com'));
+        Mail::assertNotSent(AlertasResumenMail::class, fn (AlertasResumenMail $mail) => $mail->hasTo('boss@induma.com.co'));
     }
 
     /**
@@ -192,7 +176,7 @@ class Phase3AlertasTest extends TestCase
             'UsuarioInvID' => 'USR-ALR',
             'UsuarioInvNombre' => 'Usuario Alerta',
             'UsuarioInvArea' => 'TI',
-            'UsuarioInvCorreo' => 'alerta@induma.com',
+            'UsuarioInvCorreo' => 'alerta@induma.com.co',
         ]);
         $proc = \App\Models\Procesador::create(['Nombre' => 'Intel i5']);
 

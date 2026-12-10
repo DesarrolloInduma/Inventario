@@ -41,7 +41,7 @@
             <p class="font-bold text-slate-800">Reglas de negocio aplicadas</p>
             <ul class="mt-2 list-disc space-y-1 pl-5">
                 <li>Sin valores de compra/venta (columnas de precio se ignoran).</li>
-                <li>Correos se normalizan a dominio <code>@induma.com</code>.</li>
+                <li>Correos se normalizan a dominio <code>@induma.com.co</code>.</li>
                 <li>Essential 15 → modelo Acer (no marca).</li>
                 <li><strong>Fecha de entrega</strong> = día del préstamo (<code>Hw_FechaEntrega</code>).</li>
                 <li><strong>Fecha de ingreso</strong> al inventario es campo aparte (<code>Hw_FechaIngresoInventario</code>).</li>

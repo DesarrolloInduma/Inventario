@@ -92,7 +92,7 @@ class Phase4DashboardTest extends TestCase
             'UsuarioInvID' => 'USR-D4',
             'UsuarioInvNombre' => 'Usuario Dash',
             'UsuarioInvArea' => 'TI',
-            'UsuarioInvCorreo' => 'dash@induma.com',
+            'UsuarioInvCorreo' => 'dash@induma.com.co',
         ]);
         $proc = \App\Models\Procesador::create(['Nombre' => 'Intel i5']);
 

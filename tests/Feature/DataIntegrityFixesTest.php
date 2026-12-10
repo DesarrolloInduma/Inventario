@@ -225,7 +225,7 @@ class DataIntegrityFixesTest extends TestCase
             'UsuarioInvID' => 'USU001',
             'UsuarioInvNombre' => 'Juan',
             'UsuarioInvArea' => 'TI',
-            'UsuarioInvCorreo' => 'juan@induma.com',
+            'UsuarioInvCorreo' => 'juan@induma.com.co',
         ]);
         \App\Models\Propietario::create(['Nombre' => 'INDUMA']);
         \App\Models\Leasing::create([

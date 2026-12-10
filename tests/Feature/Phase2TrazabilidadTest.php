@@ -39,7 +39,7 @@ class Phase2TrazabilidadTest extends TestCase
             'usuario_id' => 'USR-NEW',
             'usuario_nombre' => 'Nuevo Usuario',
             'usuario_area' => 'TI',
-            'usuario_correo' => 'nuevo@induma.com',
+            'usuario_correo' => 'nuevo@induma.com.co',
             'Activo' => 1,
             'motivo_movimiento' => 'Reasignación de área',
         ])->assertRedirect(route('hardware.show', $hw->Hw_Serial));
@@ -120,7 +120,7 @@ class Phase2TrazabilidadTest extends TestCase
             'UsuarioInvID' => 'USR-OLD',
             'UsuarioInvNombre' => 'Usuario Viejo',
             'UsuarioInvArea' => 'TI',
-            'UsuarioInvCorreo' => 'viejo@induma.com',
+            'UsuarioInvCorreo' => 'viejo@induma.com.co',
         ]);
         $proc = \App\Models\Procesador::create(['Nombre' => 'Intel Core i7']);
 

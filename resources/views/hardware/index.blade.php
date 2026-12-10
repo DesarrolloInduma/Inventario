@@ -33,7 +33,7 @@
         <div class="max-h-[min(62vh,620px)] overflow-auto">
             <table class="w-full min-w-[1120px] text-left text-sm">
                 <thead class="sticky top-0 z-10 bg-slate-900 text-[11px] uppercase tracking-wider text-white">
-                    <tr><th class="px-4 py-3.5">Acciones</th><th class="px-4 py-3.5">Serial</th><th class="px-4 py-3.5">Nombre equipo</th><th class="px-4 py-3.5">Tipo</th><th class="px-4 py-3.5">Usuario</th><th class="px-4 py-3.5">Cargo</th><th class="px-4 py-3.5">Área</th><th class="px-4 py-3.5">Correo</th><th class="px-4 py-3.5">Ubicación</th><th class="px-4 py-3.5">Fecha de entrega</th></tr>
+                    <tr><th class="px-4 py-3.5">Acciones</th><th class="px-4 py-3.5">Serial</th><th class="px-4 py-3.5">Nombre equipo</th><th class="px-4 py-3.5">Tipo</th><th class="px-4 py-3.5">Usuario</th><th class="px-4 py-3.5">Cargo</th><th class="px-4 py-3.5">Área</th><th class="px-4 py-3.5">Correo</th><th class="px-4 py-3.5">Ubicación</th>@if(auth()->user()->esAdmin())<th class="px-4 py-3.5">Fecha de entrega</th>@endif</tr>
                 </thead>
                 <tbody x-ref="rows" class="divide-y divide-slate-100">
                     @forelse($hardware as $eq)
@@ -47,15 +47,17 @@
                             <td class="px-4 py-3.5 text-slate-600">{{ $eq->usuarioInv->UsuarioInvArea ?? '—' }}</td>
                             <td class="px-4 py-3.5 text-slate-600">{{ $eq->usuarioInv->UsuarioInvCorreo ?? '—' }}</td>
                             <td class="px-4 py-3.5 text-slate-600">{{ $eq->ubicacion->UbicacionNombre ?? '—' }}</td>
-                            <td class="px-4 py-3.5 text-sm text-slate-600">{{ $eq->Hw_FechaEntrega?->format('d/m/Y') ?? '—' }}</td>
+                            @if(auth()->user()->esAdmin())
+                                <td class="px-4 py-3.5 text-sm text-slate-600">{{ $eq->Hw_FechaEntrega?->format('d/m/Y') ?? '—' }}</td>
+                            @endif
                         </tr>
                     @empty
-                        <tr><td colspan="10"><x-empty-state icono="{{ $iconosModulo[$modulo] }}" texto="{{ $q !== '' ? 'Sin resultados para «' . $q . '».' : 'Aún no hay ' . strtolower($tituloModulo) . ' registrados.' }}" accion="{{ $rutasCrear[$modulo] }}" boton="{{ 'Registrar ' . ($modulo === 'computadores' ? 'computador' : ($modulo === 'impresoras' ? 'impresora' : 'cámara')) }}" /></td></tr>
+                        <tr><td colspan="{{ auth()->user()->esAdmin() ? 10 : 9 }}"><x-empty-state icono="{{ $iconosModulo[$modulo] }}" texto="{{ $q !== '' ? 'Sin resultados para «' . $q . '».' : 'Aún no hay ' . strtolower($tituloModulo) . ' registrados.' }}" accion="{{ $rutasCrear[$modulo] }}" boton="{{ 'Registrar ' . ($modulo === 'computadores' ? 'computador' : ($modulo === 'impresoras' ? 'impresora' : 'cámara')) }}" /></td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3.5 text-sm text-slate-500"><div>{{ $hardware->links() }}</div><div class="text-xs text-slate-400">Fecha de entrega = día del préstamo al usuario</div></div>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3.5 text-sm text-slate-500"><div>{{ $hardware->links() }}</div>@if(auth()->user()->esAdmin())<div class="text-xs text-slate-400">Fecha de entrega = día del préstamo al usuario</div>@endif</div>
     </div>
 </div>
 @endsection

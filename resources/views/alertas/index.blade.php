@@ -16,15 +16,21 @@
             </p>
         </div>
         @if(auth()->user()->esAdmin())
-            <form method="POST" action="{{ route('alertas.notificar') }}">
-                @csrf
-                <button type="submit"
-                        class="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-40"
-                        @disabled(! $resumen['mail_enabled'])>
-                    <i class="bi bi-envelope"></i>
-                    Notificar admins
-                </button>
-            </form>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('alertas.historial') }}"
+                   class="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-white/10">
+                    <i class="bi bi-clock-history"></i> Historial
+                </a>
+                <form method="POST" action="{{ route('alertas.notificar') }}">
+                    @csrf
+                    <button type="submit"
+                            class="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-40"
+                            @disabled(! $resumen['mail_enabled'])>
+                        <i class="bi bi-envelope"></i>
+                        Notificar
+                    </button>
+                </form>
+            </div>
         @endif
     </div>
 </div>
@@ -32,7 +38,7 @@
 @unless($resumen['mail_enabled'])
     <div class="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
         <i class="bi bi-info-circle mt-0.5"></i>
-        <p>Correo no configurado para entrega real (mailer <code>log</code>/array). Las alertas están disponibles solo in-app. Configure SMTP y/o <code>ALERT_EMAIL_ENABLED=true</code> para notificar a admins @induma.com.</p>
+        <p>Correo no configurado para entrega real (mailer <code>log</code>/array). Las alertas siguen disponibles in-app. Configure SMTP (ver <code>docs/alertas-correo.md</code>) y/o <code>ALERT_EMAIL_ENABLED=true</code>. Destinatarios: {{ implode(', ', $recipients) ?: 'ALERT_EMAIL_RECIPIENTS' }} (@induma.com.co).</p>
     </div>
 @endunless
 

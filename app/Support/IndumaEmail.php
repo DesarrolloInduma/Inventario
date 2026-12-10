@@ -4,7 +4,7 @@ namespace App\Support;
 
 class IndumaEmail
 {
-    public const DOMAIN = '@induma.com';
+    public const DOMAIN = '@induma.com.co';
 
     /**
      * @return list<string>
@@ -21,7 +21,7 @@ class IndumaEmail
 
     public static function message(): string
     {
-        return 'El correo debe ser del dominio @induma.com.';
+        return 'El correo debe ser del dominio @induma.com.co.';
     }
 
     public static function isValid(?string $email): bool

@@ -52,7 +52,7 @@ class InventoryExcelImportTest extends TestCase
         $this->assertSame('2026-09-01', $hw->Hw_FechaEntrega->toDateString());
         $this->assertSame('2026-08-15', $hw->Hw_FechaIngresoInventario->toDateString());
         $this->assertSame('Ana Pérez', $hw->usuarioInv->UsuarioInvNombre);
-        $this->assertStringEndsWith('@induma.com', (string) $hw->usuarioInv->UsuarioInvCorreo);
+        $this->assertStringEndsWith('@induma.com.co', (string) $hw->usuarioInv->UsuarioInvCorreo);
         $this->assertSame('Comercial', $hw->usuarioInv->UsuarioInvArea);
         $this->assertSame('Latitude 3420', $hw->modelo->Nombre);
         $this->assertSame('Dell', $hw->modelo->marca->Nombre);
@@ -146,7 +146,7 @@ class InventoryExcelImportTest extends TestCase
         $this->assertTrue((bool) $hw->Activo);
         $this->assertSame('practicante.infra', $hw->usuarioInv->UsuarioInvNombre);
         $this->assertStringContainsString('practicante.infra', (string) $hw->usuarioInv->UsuarioInvCorreo);
-        $this->assertStringEndsWith('@induma.com', (string) $hw->usuarioInv->UsuarioInvCorreo);
+        $this->assertStringEndsWith('@induma.com.co', (string) $hw->usuarioInv->UsuarioInvCorreo);
     }
 
     /**

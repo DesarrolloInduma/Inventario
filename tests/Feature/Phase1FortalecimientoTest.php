@@ -40,7 +40,7 @@ class Phase1FortalecimientoTest extends TestCase
             'usuario_id' => 'U1',
             'usuario_nombre' => 'Ana',
             'usuario_area' => 'TI',
-            'usuario_correo' => 'ana@induma.com',
+            'usuario_correo' => 'ana@induma.com.co',
         ])->assertSessionHasErrors(['PropietarioID', 'ProveedorID', 'LeasingID', 'UbicacionId']);
 
         $this->assertDatabaseMissing('Hardware', ['Hw_Serial' => 'NOCAT-001']);
@@ -117,7 +117,7 @@ class Phase1FortalecimientoTest extends TestCase
             'usuario_id' => $hardware->UsuarioInvID,
             'usuario_nombre' => 'Maria Gomez',
             'usuario_area' => 'Finanzas',
-            'usuario_correo' => 'maria@induma.com',
+            'usuario_correo' => 'maria@induma.com.co',
             'Hw_Estado' => 'En reparación',
             'Activo' => 1,
         ])->assertRedirect(route('hardware.show', $hardware->Hw_Serial));
@@ -155,7 +155,7 @@ class Phase1FortalecimientoTest extends TestCase
             'UsuarioInvID' => 'USR002',
             'UsuarioInvNombre' => 'Maria Gomez',
             'UsuarioInvArea' => 'Finanzas',
-            'UsuarioInvCorreo' => 'maria@induma.com',
+            'UsuarioInvCorreo' => 'maria@induma.com.co',
         ]);
         $proc = \App\Models\Procesador::create(['Nombre' => 'Intel Core i7']);
 

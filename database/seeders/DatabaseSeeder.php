@@ -116,7 +116,7 @@ class DatabaseSeeder extends Seeder
             'UsuarioInvID' => 'USU001',
             'UsuarioInvNombre' => 'Juan Pérez',
             'UsuarioInvCargo' => 'Analista',
-            'UsuarioInvCorreo' => 'jperez@induma.com',
+            'UsuarioInvCorreo' => 'jperez@induma.com.co',
             'UsuarioInvArea' => 'Administración',
         ]);
 
@@ -124,7 +124,7 @@ class DatabaseSeeder extends Seeder
             'UsuarioInvID' => 'USU002',
             'UsuarioInvNombre' => 'María Gómez',
             'UsuarioInvCargo' => 'Coordinadora TI',
-            'UsuarioInvCorreo' => 'mgomez@induma.com',
+            'UsuarioInvCorreo' => 'mgomez@induma.com.co',
             'UsuarioInvArea' => 'Tecnología',
         ]);
 

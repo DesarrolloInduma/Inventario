@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AlertaNotificacion;
 use App\Services\AlertasInventario;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,6 +34,39 @@ class AlertasController extends Controller
             'resumen' => $resumen,
             'items' => $items,
             'filtro' => $filtro,
+            'recipients' => $alertas->recipients(),
+        ]);
+    }
+
+    public function historial(Request $request): View
+    {
+        abort_unless($request->user()?->esAdmin(), 403);
+
+        $query = AlertaNotificacion::query()->orderByDesc('id');
+
+        if ($tipo = $request->string('tipo')->trim()->toString()) {
+            $query->where('tipo', $tipo);
+        }
+        if ($estado = $request->string('estado')->trim()->toString()) {
+            $query->where('estado', $estado);
+        }
+        if ($dest = $request->string('destinatario')->trim()->toString()) {
+            $query->where('destinatario', 'like', '%'.$dest.'%');
+        }
+        if ($serial = $request->string('activo')->trim()->toString()) {
+            $query->where('activo_serial', 'like', '%'.$serial.'%');
+        }
+
+        $historial = $query->paginate(25)->withQueryString();
+
+        return view('alertas.historial', [
+            'historial' => $historial,
+            'filtros' => [
+                'tipo' => $tipo ?? '',
+                'estado' => $estado ?? '',
+                'destinatario' => $dest ?? '',
+                'activo' => $serial ?? '',
+            ],
         ]);
     }
 
@@ -40,15 +74,24 @@ class AlertasController extends Controller
     {
         abort_unless($request->user()?->esAdmin(), 403);
 
-        $resultado = $alertas->notificarAdmins();
+        $resultado = $alertas->notificarAdmins(force: $request->boolean('force'));
 
-        if ($resultado['skipped']) {
+        if ($resultado['skipped'] && $resultado['sent'] === 0 && $resultado['failed'] === 0) {
             return back()->with('error', $resultado['skipped']);
         }
 
-        return back()->with(
-            'ok',
-            'Resumen enviado a '.count($resultado['recipients']).' administrador(es) @induma.com.'
+        if ($resultado['failed'] > 0 && $resultado['sent'] === 0) {
+            return back()->with('error', 'Falló el envío a todos los destinatarios. Revise el historial de notificaciones.');
+        }
+
+        $msg = sprintf(
+            'Notificación: %d enviado(s), %d fallido(s), %d omitido(s) → %s',
+            $resultado['sent'],
+            $resultado['failed'],
+            $resultado['omitted'],
+            implode(', ', $resultado['recipients']) ?: '(sin destinatarios)'
         );
+
+        return back()->with('ok', $msg);
     }
 }

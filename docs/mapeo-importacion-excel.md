@@ -15,7 +15,7 @@ También: `php artisan inventario:import-excel ruta/al/archivo.xlsx`.
 | Preferencia | Comportamiento |
 |-------------|----------------|
 | Sin valor compra/venta | Columnas `Valor*`, `Precio`, `Moneda` se **ignoran** |
-| Correo `@induma.com` | Dominios externos se reescriben a `@induma.com` |
+| Correo `@induma.com.co` | Dominios externos se reescriben a `@induma.com.co` |
 | Essential 15 | Modelo **Acer** (nunca marca) |
 | `Hw_FechaEntrega` | Día del **préstamo** |
 | `Hw_FechaIngresoInventario` | Campo **aparte** si viene en el Excel |
@@ -57,7 +57,7 @@ También: `php artisan inventario:import-excel ruta/al/archivo.xlsx`.
 - Filas con “EJEMPLO” en observaciones se omiten.
 - `Serie` = serial del equipo; `Estado` (Activo / En reparación / En bodega / Dado de baja) → `Hw_Estado` y `Activo`.
 - El nombre de la hoja aporta el **tipo** (Portátiles → Portátil, etc.) si no hay columna de tipo.
-- `Dell Inc.` se normaliza a **Dell**; `DOMINIO\usuario` → nombre + correo `@induma.com`.
+- `Dell Inc.` se normaliza a **Dell**; `DOMINIO\usuario` → nombre + correo `@induma.com.co`.
 
 ## No mapeado a propósito
 

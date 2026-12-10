@@ -28,7 +28,7 @@ class HardwareActaAndSerialCargadorTest extends TestCase
             'UsuarioInvID' => 'USR001',
             'UsuarioInvNombre' => 'Juan Perez',
             'UsuarioInvArea' => 'TI',
-            'UsuarioInvCorreo' => 'juan@induma.com',
+            'UsuarioInvCorreo' => 'juan@induma.com.co',
         ]);
         $proveedor = \App\Models\Proveedor::create(['ProveedorID' => 'PROV-1', 'Nombre' => 'Proveedor SAS']);
         $monitor = \App\Models\Monitor::create([
@@ -82,7 +82,7 @@ class HardwareActaAndSerialCargadorTest extends TestCase
             'UsuarioInvID' => 'USR003',
             'UsuarioInvNombre' => 'Carlos Lopez',
             'UsuarioInvArea' => 'Operaciones',
-            'UsuarioInvCorreo' => 'carlos@induma.com',
+            'UsuarioInvCorreo' => 'carlos@induma.com.co',
         ]);
         $proveedor = \App\Models\Proveedor::create(['ProveedorID' => 'PROV-3', 'Nombre' => 'Proveedor SAS']);
         $monitor = \App\Models\Monitor::create([
@@ -113,7 +113,7 @@ class HardwareActaAndSerialCargadorTest extends TestCase
             'usuario_id' => 'USR003',
             'usuario_nombre' => 'Carlos Lopez',
             'usuario_area' => 'Operaciones',
-            'usuario_correo' => 'carlos@induma.com',
+            'usuario_correo' => 'carlos@induma.com.co',
             'PropietarioID' => $propietario->PropietarioID,
             'ProveedorID' => $proveedor->ProveedorID,
             'LeasingID' => $leasing->LeasingID,
@@ -144,7 +144,7 @@ class HardwareActaAndSerialCargadorTest extends TestCase
             'UsuarioInvID' => 'USR002',
             'UsuarioInvNombre' => 'Maria Gomez',
             'UsuarioInvArea' => 'Finanzas',
-            'UsuarioInvCorreo' => 'maria@induma.com',
+            'UsuarioInvCorreo' => 'maria@induma.com.co',
         ]);
         $proveedor = \App\Models\Proveedor::create(['ProveedorID' => 'PROV-2', 'Nombre' => 'Proveedor SAS']);
         $monitor = \App\Models\Monitor::create([
@@ -207,7 +207,7 @@ class HardwareActaAndSerialCargadorTest extends TestCase
             'UsuarioInvID' => 'USR003',
             'UsuarioInvNombre' => 'Maria Gomez',
             'UsuarioInvArea' => 'Finanzas',
-            'UsuarioInvCorreo' => 'maria2@induma.com',
+            'UsuarioInvCorreo' => 'maria2@induma.com.co',
         ]);
         $proveedor = \App\Models\Proveedor::create(['ProveedorID' => 'PROV-3', 'Nombre' => 'Proveedor SAS']);
         $monitor = \App\Models\Monitor::create([
@@ -269,7 +269,7 @@ class HardwareActaAndSerialCargadorTest extends TestCase
             'UsuarioInvID' => 'USR-ATTACH',
             'UsuarioInvNombre' => 'Maria Gomez',
             'UsuarioInvArea' => 'Finanzas',
-            'UsuarioInvCorreo' => 'maria@induma.com',
+            'UsuarioInvCorreo' => 'maria@induma.com.co',
         ]);
         $proveedor = \App\Models\Proveedor::create(['ProveedorID' => 'PROV-ATT', 'Nombre' => 'Proveedor SAS']);
         $monitor = \App\Models\Monitor::create([
@@ -326,7 +326,7 @@ class HardwareActaAndSerialCargadorTest extends TestCase
             'UsuarioInvID' => 'USR004',
             'UsuarioInvNombre' => 'Maria Gomez',
             'UsuarioInvArea' => 'Finanzas',
-            'UsuarioInvCorreo' => 'maria3@induma.com',
+            'UsuarioInvCorreo' => 'maria3@induma.com.co',
         ]);
         $proveedor = \App\Models\Proveedor::create(['ProveedorID' => 'PROV-4', 'Nombre' => 'Proveedor SAS']);
         $monitor = \App\Models\Monitor::create([

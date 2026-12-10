@@ -926,7 +926,7 @@ class InventoryExcelImporter
             $local = trim($m[1]);
             $raw = $local;
             if ($local !== '' && str_contains($local, '.')) {
-                $correoFromUser = Str::lower($local).'@induma.com';
+                $correoFromUser = Str::lower($local).'@induma.com.co';
             }
         }
 
@@ -1048,12 +1048,13 @@ class InventoryExcelImporter
         $correo = Str::lower(trim($correo));
         if ($correo === '' || ! str_contains($correo, '@')) {
             $local = Str::lower(preg_replace('/[^a-z0-9]/', '', $fallbackId) ?: 'usuario');
-            $correo = Str::limit($local, 40, '').'@induma.com';
+            $correo = Str::limit($local, 40, '').'@induma.com.co';
         }
-        [$local, $domain] = array_pad(explode('@', $correo, 2), 2, 'induma.com');
-        $domain = $domain !== '' ? $domain : 'induma.com';
-        if (! Str::endsWith($domain, 'induma.com')) {
-            $domain = 'induma.com';
+        [$local, $domain] = array_pad(explode('@', $correo, 2), 2, 'induma.com.co');
+        $domain = $domain !== '' ? $domain : 'induma.com.co';
+        // Normaliza dominio legado @induma.com → @induma.com.co
+        if ($domain === 'induma.com' || ! Str::endsWith($domain, 'induma.com.co')) {
+            $domain = 'induma.com.co';
         }
         $local = preg_replace('/[^a-z0-9._-]/', '', $local) ?: Str::lower($fallbackId);
         $candidate = $local.'@'.$domain;

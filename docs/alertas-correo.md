@@ -1,0 +1,69 @@
+# Alertas por correo — SMTP, Mailtrap y scheduler (Windows)
+
+## Destinatarios
+
+- Variable: `ALERT_EMAIL_RECIPIENTS` (lista separada por coma).
+- Default: `practicante.infra@induma.com.co`
+- Solo se aceptan correos `@induma.com.co` (`IndumaEmail`).
+
+## Variables MAIL_*
+
+```
+MAIL_MAILER=smtp
+MAIL_HOST=sandbox.smtp.mailtrap.io
+MAIL_PORT=2525
+MAIL_USERNAME=...
+MAIL_PASSWORD=...
+MAIL_FROM_ADDRESS="noreply@induma.com.co"
+MAIL_FROM_NAME="${APP_NAME}"
+
+ALERT_EMAIL_RECIPIENTS=practicante.infra@induma.com.co
+ALERT_SCHEDULE_HOUR=7
+ALERT_EMAIL_MAX_RETRIES=3
+# ALERT_EMAIL_ENABLED=true
+```
+
+Con `MAIL_MAILER=log` o `array` el envío queda deshabilitado (alertas in-app siguen). Force: `ALERT_EMAIL_ENABLED=true`.
+
+### Mailtrap
+
+1. Crear inbox en Mailtrap.
+2. Copiar host/port/user/pass SMTP a `MAIL_*`.
+3. `php artisan config:clear`
+4. `php artisan alertas:notificar --dry-run`
+5. `php artisan alertas:notificar` (o `--force` para ignorar dedupe).
+
+### SMTP corporativo
+
+Use host/puerto/credenciales Induma. No commitear secretos.
+
+## Comando
+
+```
+php artisan alertas:notificar
+php artisan alertas:notificar --force
+php artisan alertas:notificar --dry-run
+```
+
+Historial admin: `/alertas/historial` (solo lectura).
+
+## Scheduler diario (America/Bogota)
+
+En `bootstrap/app.php` → `alertas:notificar` a la hora `ALERT_SCHEDULE_HOUR` (default 07:00).
+
+### Windows / IIS (T_TI6)
+
+Laravel no dispara solo el cron: hace falta el Programador de tareas.
+
+**Programador de tareas (recomendado)**
+
+1. Tarea cada 1 minuto (o diaria a la hora deseada).
+2. Programa: `php`
+3. Argumentos: `C:\ruta\Inventario\artisan schedule:run`
+4. Iniciar en: carpeta del proyecto.
+
+**Desarrollo:** `php artisan schedule:work`
+
+## Dedupe
+
+Clave única: `tipo + serial + umbral(15|30) + destinatario`. Reintentos fallidos hasta `ALERT_EMAIL_MAX_RETRIES`.

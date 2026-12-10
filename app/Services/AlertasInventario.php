@@ -3,17 +3,38 @@
 namespace App\Services;
 
 use App\Mail\AlertasResumenMail;
-use App\Models\Hardware;
-use App\Models\Mantenimiento;
-use App\Models\User;
+use App\Models\AlertaNotificacion;
+use App\Services\Alertas\AlertTypeProvider;
+use App\Services\Alertas\AsignacionAlertProvider;
+use App\Services\Alertas\LeasingAlertProvider;
+use App\Services\Alertas\MantenimientoAlertProvider;
+use App\Services\Alertas\RenovacionAlertProvider;
 use App\Support\IndumaEmail;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class AlertasInventario
 {
+    /** @var list<AlertTypeProvider> */
+    private array $providers;
+
+    /**
+     * @param  list<AlertTypeProvider>|null  $providers
+     */
+    public function __construct(?array $providers = null)
+    {
+        // Extensible: futuros providers (garantías/licencias) se registran aquí sin tocar el orquestador.
+        $this->providers = $providers ?? [
+            new AsignacionAlertProvider,
+            new MantenimientoAlertProvider,
+            new LeasingAlertProvider,
+            new RenovacionAlertProvider,
+        ];
+    }
+
     public function criticalDays(): int
     {
         return max(1, (int) config('alerts.critical_days', 15));
@@ -39,6 +60,67 @@ class AlertasInventario
         $mailer = (string) config('mail.default');
 
         return ! in_array($mailer, ['array', 'log', ''], true);
+    }
+
+    public function maxRetries(): int
+    {
+        return max(1, (int) config('alerts.max_retries', 3));
+    }
+
+    /**
+     * Destinatarios configurables (ENV), validados @induma.com.co.
+     *
+     * @return list<string>
+     */
+    public function recipients(): array
+    {
+        $raw = (string) config('alerts.email_recipients', 'practicante.infra@induma.com.co');
+        $parts = preg_split('/[\s,;]+/', $raw) ?: [];
+
+        return collect($parts)
+            ->map(fn ($e) => strtolower(trim((string) $e)))
+            ->filter(fn ($e) => $e !== '' && IndumaEmail::isValid($e))
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Umbral de dedupe: 15 (crítico) o 30 (aviso), según severidad / config.
+     */
+    public function umbralForItem(array $item): string
+    {
+        $critical = (string) $this->criticalDays();
+        $warn = (string) $this->warnDays();
+
+        return ($item['severidad'] ?? '') === 'critica' ? $critical : $warn;
+    }
+
+    public function dedupeKey(string $tipo, string $serial, string $umbral, string $destinatario): string
+    {
+        return hash('sha256', strtolower($tipo.'|'.$serial.'|'.$umbral.'|'.$destinatario));
+    }
+
+    /**
+     * Snapshot de config relevante para auditoría (sin secretos).
+     *
+     * @return array<string, mixed>
+     */
+    public function configAudit(): array
+    {
+        return [
+            'mail_mailer' => config('mail.default'),
+            'mail_host' => config('mail.mailers.smtp.host'),
+            'mail_port' => config('mail.mailers.smtp.port'),
+            'mail_from' => config('mail.from.address'),
+            'alert_email_enabled' => config('alerts.email_enabled'),
+            'alert_warn_days' => $this->warnDays(),
+            'alert_critical_days' => $this->criticalDays(),
+            'alert_mant_ciclo' => $this->mantenimientoCicloDias(),
+            'alert_schedule_hour' => (int) config('alerts.schedule_hour', 7),
+            'alert_max_retries' => $this->maxRetries(),
+            'recipients_configured' => $this->recipients(),
+        ];
     }
 
     /**
@@ -84,134 +166,10 @@ class AlertasInventario
         $hoy = ($hoy ?? now())->copy()->startOfDay();
         $warn = $this->warnDays();
         $critical = $this->criticalDays();
-        $ciclo = $this->mantenimientoCicloDias();
-
-        $ultimosMant = Mantenimiento::query()
-            ->select('Hw_Serial', DB::raw('MAX(mantenimiento_fecha) as ultima'))
-            ->groupBy('Hw_Serial')
-            ->pluck('ultima', 'Hw_Serial');
-
-        $equipos = Hardware::query()
-            ->with(['leasing'])
-            ->where('Activo', true)
-            ->orderBy('Hw_Serial')
-            ->get();
 
         $items = collect();
-
-        foreach ($equipos as $hw) {
-            $serial = (string) $hw->Hw_Serial;
-
-            if ($this->sinValor($hw->UsuarioInvID)) {
-                $items->push($this->item(
-                    'sin_responsable',
-                    'aviso',
-                    $serial,
-                    $hw->Hw_Nombre,
-                    'Equipo sin responsable asignado',
-                    'No tiene UsuarioInvID.',
-                    null,
-                ));
-            }
-
-            if ($this->sinValor($hw->UbicacionId)) {
-                $items->push($this->item(
-                    'sin_ubicacion',
-                    'aviso',
-                    $serial,
-                    $hw->Hw_Nombre,
-                    'Equipo sin ubicación',
-                    'No tiene UbicacionId.',
-                    null,
-                ));
-            }
-
-            $baseMant = $ultimosMant[$serial] ?? null;
-            $baseMant = $baseMant
-                ? Carbon::parse($baseMant)->startOfDay()
-                : ($hw->Hw_FechaIngresoInventario?->copy()->startOfDay()
-                    ?? $hw->Hw_FechaEntrega?->copy()->startOfDay());
-
-            if ($baseMant) {
-                $vencimientoMant = $baseMant->copy()->addDays($ciclo);
-                $diff = (int) round($hoy->diffInDays($vencimientoMant, false));
-                if ($diff < 0) {
-                    $items->push($this->item(
-                        'mantenimiento_vencido',
-                        'critica',
-                        $serial,
-                        $hw->Hw_Nombre,
-                        'Mantenimiento vencido',
-                        'Venció el '.$vencimientoMant->format('d/m/Y').' (ciclo '.$ciclo.' días).',
-                        $vencimientoMant,
-                    ));
-                } elseif ($diff <= $warn) {
-                    $items->push($this->item(
-                        'mantenimiento_proximo',
-                        $diff <= $critical ? 'critica' : 'aviso',
-                        $serial,
-                        $hw->Hw_Nombre,
-                        'Mantenimiento próximo',
-                        'Vence el '.$vencimientoMant->format('d/m/Y').' (en '.$diff.' día(s)).',
-                        $vencimientoMant,
-                    ));
-                }
-            }
-
-            $fechaLeasing = $hw->leasing?->FechaVencimiento
-                ? Carbon::parse($hw->leasing->FechaVencimiento)->startOfDay()
-                : null;
-            if ($fechaLeasing) {
-                $diff = (int) round($hoy->diffInDays($fechaLeasing, false));
-                $entidad = trim(($hw->leasing->Entidad ?? '').' '.($hw->leasing->Contrato ?? ''));
-                if ($diff < 0) {
-                    $items->push($this->item(
-                        'leasing_vencido',
-                        'critica',
-                        $serial,
-                        $hw->Hw_Nombre,
-                        'Leasing vencido',
-                        trim($entidad.' · venció el '.$fechaLeasing->format('d/m/Y')),
-                        $fechaLeasing,
-                    ));
-                } elseif ($diff <= $warn) {
-                    $items->push($this->item(
-                        'leasing_proximo',
-                        $diff <= $critical ? 'critica' : 'aviso',
-                        $serial,
-                        $hw->Hw_Nombre,
-                        'Leasing próximo a vencer',
-                        trim($entidad.' · vence el '.$fechaLeasing->format('d/m/Y').' (en '.$diff.' día(s))'),
-                        $fechaLeasing,
-                    ));
-                }
-            }
-
-            if ($hw->Hw_FechaRenovacion) {
-                $fechaRen = $hw->Hw_FechaRenovacion->copy()->startOfDay();
-                $diff = (int) round($hoy->diffInDays($fechaRen, false));
-                if ($diff < 0) {
-                    $items->push($this->item(
-                        'renovacion_vencida',
-                        'critica',
-                        $serial,
-                        $hw->Hw_Nombre,
-                        'Renovación vencida',
-                        'Hw_FechaRenovacion: '.$fechaRen->format('d/m/Y'),
-                        $fechaRen,
-                    ));
-                } elseif ($diff <= $warn) {
-                    $items->push($this->item(
-                        'renovacion_proxima',
-                        $diff <= $critical ? 'critica' : 'aviso',
-                        $serial,
-                        $hw->Hw_Nombre,
-                        'Renovación próxima',
-                        'Hw_FechaRenovacion: '.$fechaRen->format('d/m/Y').' (en '.$diff.' día(s))',
-                        $fechaRen,
-                    ));
-                }
-            }
+        foreach ($this->providers as $provider) {
+            $items = $items->merge($provider->detect($hoy, $warn, $critical));
         }
 
         return $items
@@ -224,74 +182,223 @@ class AlertasInventario
     }
 
     /**
-     * @return array{sent:int, skipped:string|null, recipients:list<string>}
+     * Envía resumen por correo a destinatarios configurados, con dedupe e historial.
+     * Los fallos por destinatario no cortan el lote. Las alertas in-app no dependen de esto.
+     *
+     * @return array{
+     *   sent:int,
+     *   failed:int,
+     *   omitted:int,
+     *   skipped:string|null,
+     *   recipients:list<string>,
+     *   records:int
+     * }
      */
-    public function notificarAdmins(?Carbon $hoy = null): array
+    public function notificarAdmins(?Carbon $hoy = null, bool $force = false): array
     {
+        $audit = $this->configAudit();
+
         if (! $this->mailEnabled()) {
+            $this->omitAllActive($hoy, 'Correo no habilitado (mailer log/array o ALERT_EMAIL_ENABLED=false). Solo alertas in-app.', $audit);
+
             return [
                 'sent' => 0,
+                'failed' => 0,
+                'omitted' => 0,
                 'skipped' => 'Correo no habilitado (mailer log/array o ALERT_EMAIL_ENABLED=false). Solo alertas in-app.',
                 'recipients' => [],
+                'records' => 0,
             ];
         }
 
         $resumen = $this->resumen($hoy);
         if ($resumen['total'] === 0) {
-            return ['sent' => 0, 'skipped' => 'Sin alertas activas.', 'recipients' => []];
-        }
-
-        $recipients = User::query()
-            ->where('role', 'admin')
-            ->where('activo', true)
-            ->get()
-            ->filter(fn (User $u) => IndumaEmail::isValid($u->email))
-            ->pluck('email')
-            ->unique()
-            ->values()
-            ->all();
-
-        if ($recipients === []) {
             return [
                 'sent' => 0,
-                'skipped' => 'No hay administradores activos con correo @induma.com.',
+                'failed' => 0,
+                'omitted' => 0,
+                'skipped' => 'Sin alertas activas.',
                 'recipients' => [],
+                'records' => 0,
             ];
         }
 
-        foreach ($recipients as $email) {
-            Mail::to($email)->send(new AlertasResumenMail($resumen));
+        $recipients = $this->recipients();
+        if ($recipients === []) {
+            return [
+                'sent' => 0,
+                'failed' => 0,
+                'omitted' => 0,
+                'skipped' => 'No hay destinatarios válidos @induma.com.co en ALERT_EMAIL_RECIPIENTS.',
+                'recipients' => [],
+                'records' => 0,
+            ];
         }
 
-        return ['sent' => count($recipients), 'skipped' => null, 'recipients' => $recipients];
-    }
+        $sent = 0;
+        $failed = 0;
+        $omitted = 0;
+        $records = 0;
+        $maxRetries = $this->maxRetries();
 
-    private function sinValor(mixed $value): bool
-    {
-        return $value === null || $value === '' || $value === 0 || $value === '0';
+        foreach ($recipients as $email) {
+            $pendingItems = collect();
+
+            foreach ($resumen['items'] as $item) {
+                $umbral = $this->umbralForItem($item);
+                $key = $this->dedupeKey((string) $item['tipo'], (string) $item['serial'], $umbral, $email);
+                $existing = AlertaNotificacion::query()->where('dedupe_key', $key)->first();
+
+                if ($existing && ! $force) {
+                    if ($existing->estado === AlertaNotificacion::ESTADO_ENVIADO) {
+                        $omitted++;
+                        continue;
+                    }
+                    if ($existing->estado === AlertaNotificacion::ESTADO_OMITIDO) {
+                        $omitted++;
+                        continue;
+                    }
+                    if ($existing->estado === AlertaNotificacion::ESTADO_FALLIDO && $existing->intentos >= $maxRetries) {
+                        $omitted++;
+                        continue;
+                    }
+                }
+
+                $pendingItems->push([
+                    'item' => $item,
+                    'umbral' => $umbral,
+                    'dedupe_key' => $key,
+                    'existing' => $existing,
+                ]);
+            }
+
+            if ($pendingItems->isEmpty()) {
+                continue;
+            }
+
+            $mailResumen = $resumen;
+            $mailResumen['items'] = $pendingItems->pluck('item')->values();
+            $mailResumen['total'] = $mailResumen['items']->count();
+            $mailResumen['criticas'] = $mailResumen['items']->where('severidad', 'critica')->count();
+            $mailResumen['avisos'] = $mailResumen['items']->where('severidad', 'aviso')->count();
+
+            try {
+                Mail::to($email)->send(new AlertasResumenMail($mailResumen));
+
+                foreach ($pendingItems as $row) {
+                    $this->upsertHistorial(
+                        $row['existing'],
+                        $row['dedupe_key'],
+                        $row['item'],
+                        $row['umbral'],
+                        $email,
+                        AlertaNotificacion::ESTADO_ENVIADO,
+                        null,
+                        $audit,
+                    );
+                    $records++;
+                }
+                $sent++;
+                Log::info('alertas.notificar.enviado', [
+                    'destinatario' => $email,
+                    'items' => $pendingItems->count(),
+                    'audit' => $audit,
+                ]);
+            } catch (Throwable $e) {
+                $failed++;
+                foreach ($pendingItems as $row) {
+                    $this->upsertHistorial(
+                        $row['existing'],
+                        $row['dedupe_key'],
+                        $row['item'],
+                        $row['umbral'],
+                        $email,
+                        AlertaNotificacion::ESTADO_FALLIDO,
+                        $e->getMessage(),
+                        $audit,
+                    );
+                    $records++;
+                }
+                Log::error('alertas.notificar.fallido', [
+                    'destinatario' => $email,
+                    'error' => $e->getMessage(),
+                    'audit' => $audit,
+                ]);
+            }
+        }
+
+        $skipped = null;
+        if ($sent === 0 && $failed === 0 && $omitted > 0) {
+            $skipped = 'Sin novedades: alertas ya notificadas (dedupe) o sin reintentos disponibles.';
+        }
+
+        return [
+            'sent' => $sent,
+            'failed' => $failed,
+            'omitted' => $omitted,
+            'skipped' => $skipped,
+            'recipients' => $recipients,
+            'records' => $records,
+        ];
     }
 
     /**
-     * @return array<string,mixed>
+     * @param  array<string, mixed>  $item
+     * @param  array<string, mixed>  $audit
      */
-    private function item(
-        string $tipo,
-        string $severidad,
-        string $serial,
-        ?string $nombre,
-        string $titulo,
-        string $detalle,
-        ?Carbon $fecha,
-    ): array {
-        return [
-            'tipo' => $tipo,
-            'severidad' => $severidad,
-            'serial' => $serial,
-            'nombre' => $nombre,
-            'titulo' => $titulo,
-            'detalle' => $detalle,
-            'fecha' => $fecha,
-            'url' => route('hardware.show', $serial),
+    private function upsertHistorial(
+        ?AlertaNotificacion $existing,
+        string $dedupeKey,
+        array $item,
+        string $umbral,
+        string $email,
+        string $estado,
+        ?string $error,
+        array $audit,
+    ): AlertaNotificacion {
+        $meta = [
+            'titulo' => $item['titulo'] ?? null,
+            'detalle' => $item['detalle'] ?? null,
+            'nombre' => $item['nombre'] ?? null,
+            'severidad' => $item['severidad'] ?? null,
+            // Sin Hw_FechaEntrega / Hw_FechaIngresoInventario en historial visible.
+            'config' => $audit,
         ];
+
+        if ($existing) {
+            $existing->fill([
+                'estado' => $estado,
+                'error' => $error,
+                'intentos' => (int) $existing->intentos + 1,
+                'meta' => $meta,
+                'notificado_at' => $estado === AlertaNotificacion::ESTADO_ENVIADO ? now() : $existing->notificado_at,
+            ]);
+            $existing->save();
+
+            return $existing;
+        }
+
+        return AlertaNotificacion::create([
+            'dedupe_key' => $dedupeKey,
+            'tipo' => (string) $item['tipo'],
+            'activo_serial' => (string) $item['serial'],
+            'umbral' => $umbral,
+            'destinatario' => $email,
+            'canal' => 'email',
+            'estado' => $estado,
+            'error' => $error,
+            'intentos' => 1,
+            'meta' => $meta,
+            'notificado_at' => $estado === AlertaNotificacion::ESTADO_ENVIADO ? now() : null,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $audit
+     */
+    private function omitAllActive(?Carbon $hoy, string $reason, array $audit): void
+    {
+        // No escribe filas masivas al estar deshabilitado el mailer: evita ensuciar historial en T_TI6 con log.
+        Log::info('alertas.notificar.omitido', ['reason' => $reason, 'audit' => $audit]);
     }
 }

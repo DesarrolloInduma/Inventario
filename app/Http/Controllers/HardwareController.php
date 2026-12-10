@@ -263,7 +263,7 @@ class HardwareController extends Controller
             $before,
             $after,
             $request->user(),
-            'actualizaci贸n',
+            'actualizaci髇',
             $historialFields
         );
 
@@ -331,7 +331,7 @@ class HardwareController extends Controller
             $before,
             ['Activo' => true],
             $request->user(),
-            'reactivaci贸n',
+            'reactivaci髇',
             ['Activo']
         );
 
@@ -352,7 +352,7 @@ class HardwareController extends Controller
             'Observacion_Fecha' => now()->toDateString(),
         ]);
 
-        return back()->with('ok', 'Observaci贸n registrada.');
+        return back()->with('ok', 'Observaci髇 registrada.');
     }
 
     public function destroyObservation(string $serial, int $id)
@@ -362,7 +362,7 @@ class HardwareController extends Controller
             ->firstOrFail()
             ->delete();
 
-        return back()->with('ok', 'Observaci贸n eliminada.');
+        return back()->with('ok', 'Observaci髇 eliminada.');
     }
 
     public function syncDevices(Request $request, string $serial)
@@ -380,7 +380,7 @@ class HardwareController extends Controller
 
         $sync = [];
         foreach ($seleccionados as $codigo) {
-            // Validaci贸n = perif茅rico verificado f铆sicamente en entrega/inventario.
+            // Validaci髇 = perif閞ico verificado f韘icamente en entrega/inventario.
             $sync[$codigo] = ['Validacion' => in_array($codigo, $validados, true)];
         }
 
@@ -409,7 +409,7 @@ class HardwareController extends Controller
                 'UsuarioInvID' => $usuarioId,
                 'UsuarioInvNombre' => $usuarioNombre,
                 'UsuarioInvArea' => 'Sin asignar',
-                'UsuarioInvCorreo' => Str::lower($usuarioId).'@induma.com',
+                'UsuarioInvCorreo' => Str::lower($usuarioId).'@induma.com.co',
             ]);
         }
 
@@ -428,7 +428,7 @@ class HardwareController extends Controller
         return back()->with('ok', 'Cambio de usuario registrado.');
     }
 
-    /** Ficha p煤blica-segura (sin fechas admin); usada por el QR. */
+    /** Ficha p鷅lica-segura (sin fechas admin); usada por el QR. */
     public function ficha(string $serial)
     {
         $hardware = Hardware::with([
@@ -628,7 +628,7 @@ class HardwareController extends Controller
             'PropietarioID.required' => 'Seleccione un propietario.',
             'ProveedorID.required' => 'Seleccione un proveedor.',
             'LeasingID.required' => 'Seleccione un contrato de leasing.',
-            'UbicacionId.required' => 'Seleccione una ubicaci贸n.',
+            'UbicacionId.required' => 'Seleccione una ubicaci髇.',
         ]));
 
         foreach (['Revisado', 'Activo'] as $flag) {
@@ -646,7 +646,7 @@ class HardwareController extends Controller
             $data['MacWireless'] = null;
         }
 
-        // No auto-asignar cat谩logos: deben venir del formulario.
+        // No auto-asignar cat醠ogos: deben venir del formulario.
         unset($data['acta_archivo'], $data['acta_titulo']);
 
         return $data;

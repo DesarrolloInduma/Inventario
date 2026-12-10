@@ -81,7 +81,7 @@ class DellLatitude3420ImportSeeder extends Seeder
             $usuarioId = $this->ensureUsuario(
                 (string) ($row['UsuarioInvID'] ?? ('EQ-'.$serial)),
                 (string) ($row['usuario_nombre'] ?? 'Sin asignar'),
-                (string) ($row['UsuarioInvCorreo'] ?? ('eq.'.strtolower($serial).'@induma.com')),
+                (string) ($row['UsuarioInvCorreo'] ?? ('eq.'.strtolower($serial).'@induma.com.co')),
                 $area
             );
 
@@ -318,7 +318,7 @@ class DellLatitude3420ImportSeeder extends Seeder
     {
         $correo = Str::lower(trim($correo));
         if ($correo === '' || ! str_contains($correo, '@')) {
-            $correo = Str::lower($fallbackId).'@induma.com';
+            $correo = Str::lower($fallbackId).'@induma.com.co';
         }
         [$local, $domain] = array_pad(explode('@', $correo, 2), 2, 'induma.com');
         $domain = $domain !== '' ? $domain : 'induma.com';
