@@ -2,10 +2,12 @@
 
 namespace App\Providers;
 
+use App\Services\AlertasInventario;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -52,5 +54,17 @@ class AppServiceProvider extends ServiceProvider
         ) {
             URL::forceScheme('https');
         }
+
+        View::composer('layouts.app', function ($view) {
+            $total = 0;
+            if (auth()->check()) {
+                try {
+                    $total = app(AlertasInventario::class)->resumen()['total'];
+                } catch (\Throwable) {
+                    $total = 0;
+                }
+            }
+            $view->with('alertasBadgeTotal', $total);
+        });
     }
 }

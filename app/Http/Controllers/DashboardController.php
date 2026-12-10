@@ -9,13 +9,15 @@ use App\Models\Mantenimiento;
 use App\Models\Software_Licenciado;
 use App\Models\Software_NoLicenciado;
 use App\Models\UsuarioInv;
+use App\Services\AlertasInventario;
 use App\Support\SqlServer;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    public function __invoke()
+    public function __invoke(AlertasInventario $alertas)
     {
+        $alertasResumen = $alertas->resumen();
         $tipoNombre = SqlServer::qi('Tipo.Nombre');
         $marcaNombre = SqlServer::qi('Marca.Nombre');
         $marcaExpr = "COALESCE({$marcaNombre}, 'Sin marca')";
@@ -71,6 +73,7 @@ class DashboardController extends Controller
             'totalUsuariosInv' => UsuarioInv::count(),
 
             'equiposInactivos' => Hardware::where('Activo', false)->count(),
+            'alertasResumen' => $alertasResumen,
 
             'chartTipos' => [
                 'labels' => $equiposPorTipo->pluck('etiqueta'),

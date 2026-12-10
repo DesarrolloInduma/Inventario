@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AlertasController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\CatalogoController;
@@ -23,6 +24,10 @@ Route::post('/logout', [LoginController::class, 'logout'])
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/alertas', [AlertasController::class, 'index'])->name('alertas.index');
+    Route::post('/alertas/notificar', [AlertasController::class, 'notificar'])
+        ->name('alertas.notificar')
+        ->middleware('admin');
     Route::get('/reportes', [ReporteController::class, 'index'])->name('reportes.index');
     Route::get('/reportes/hardware', [ReporteController::class, 'hardware'])->name('reportes.hardware');
     Route::get('/reportes/hardware.csv', [ReporteController::class, 'hardwareCsv'])->name('reportes.hardware.csv');

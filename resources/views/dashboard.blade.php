@@ -38,15 +38,34 @@
 </div>
 
 {{-- Alertas rápidas --}}
-@if($equiposInactivos > 0)
-    <div class="mt-4 grid gap-3 sm:grid-cols-2">
-        <a href="{{ route('hardware.index') }}" class="flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800 transition hover:border-red-300 hover:bg-red-100">
+<div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <a href="{{ route('alertas.index') }}" class="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 transition hover:border-amber-300 hover:bg-amber-100">
+        <i class="bi bi-bell text-lg"></i>
+        <span><strong>{{ $alertasResumen['total'] }}</strong> alerta(s) activas</span>
+        <i class="bi bi-chevron-right ml-auto text-xs"></i>
+    </a>
+    @if($alertasResumen['criticas'] > 0)
+        <a href="{{ route('alertas.index', ['tipo' => 'critica']) }}" class="flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800 transition hover:border-red-300 hover:bg-red-100">
+            <i class="bi bi-exclamation-triangle text-lg"></i>
+            <span><strong>{{ $alertasResumen['criticas'] }}</strong> crítica(s)</span>
+            <i class="bi bi-chevron-right ml-auto text-xs"></i>
+        </a>
+    @endif
+    @if($alertasResumen['por_tipo']['mantenimiento'] > 0)
+        <a href="{{ route('alertas.index', ['tipo' => 'mantenimiento']) }}" class="flex items-center gap-3 rounded-2xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm font-medium text-orange-900 transition hover:border-orange-300 hover:bg-orange-100">
+            <i class="bi bi-tools text-lg"></i>
+            <span><strong>{{ $alertasResumen['por_tipo']['mantenimiento'] }}</strong> mant. próximo/vencido</span>
+            <i class="bi bi-chevron-right ml-auto text-xs"></i>
+        </a>
+    @endif
+    @if($equiposInactivos > 0)
+        <a href="{{ route('hardware.index') }}" class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-100">
             <i class="bi bi-x-octagon text-lg"></i>
             <strong>{{ $equiposInactivos }}</strong> equipo(s) inactivos
             <i class="bi bi-chevron-right ml-auto text-xs"></i>
         </a>
-    </div>
-@endif
+    @endif
+</div>
 
 {{-- Gráficos --}}
 <div class="mt-6 grid gap-5 lg:grid-cols-3">

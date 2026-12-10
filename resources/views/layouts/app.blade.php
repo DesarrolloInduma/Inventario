@@ -26,6 +26,7 @@
     $nav = [
         ['grupo' => 'General', 'items' => [
             ['ruta' => 'dashboard', 'patron' => 'dashboard', 'icono' => 'bi-speedometer2', 'texto' => 'Panel principal'],
+            ['ruta' => 'alertas.index', 'patron' => 'alertas.*', 'icono' => 'bi-bell', 'texto' => 'Alertas'],
             ['ruta' => 'auditorias.index', 'patron' => 'auditorias.*', 'icono' => 'bi-clipboard2-check', 'texto' => 'Auditorías'],
             ['ruta' => 'reportes.index', 'patron' => 'reportes.*', 'icono' => 'bi-file-earmark-bar-graph', 'texto' => 'Reportes', 'children' => [
                 ['ruta' => 'reportes.hardware', 'patron' => 'reportes.hardware', 'icono' => 'bi-pc-display', 'texto' => 'Hardware'],
@@ -119,7 +120,10 @@
                                           {{ $activo ? 'bg-brand-600/15 text-white' : 'text-slate-400 hover:bg-white/5 hover:text-white' }}">
                                     <span class="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand-500 {{ $activo ? '' : 'scale-y-0 transition-transform group-hover:scale-y-100' }}"></span>
                                     <i class="bi {{ $item['icono'] }} text-base {{ $activo ? 'text-brand-400' : 'text-slate-500 group-hover:text-slate-300' }} transition"></i>
-                                    {{ $item['texto'] }}
+                                    <span class="flex-1">{{ $item['texto'] }}</span>
+                                    @if(($item['ruta'] ?? '') === 'alertas.index' && ($alertasBadgeTotal ?? 0) > 0)
+                                        <span class="rounded-full bg-red-500/90 px-1.5 py-0.5 text-[10px] font-bold text-white">{{ $alertasBadgeTotal > 99 ? '99+' : $alertasBadgeTotal }}</span>
+                                    @endif
                                 </a>
                                 @endif
                             </li>
@@ -181,6 +185,15 @@
             <h1 class="truncate text-base font-bold text-slate-800 sm:text-lg">@yield('page_title', 'Panel principal')</h1>
 
             <div class="ml-auto flex items-center gap-2 sm:gap-3">
+                <a href="{{ route('alertas.index') }}" title="Centro de alertas"
+                   class="relative grid size-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-amber-200 hover:bg-amber-50 hover:text-amber-700">
+                    <i class="bi bi-bell text-lg"></i>
+                    @if(($alertasBadgeTotal ?? 0) > 0)
+                        <span class="absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                            {{ $alertasBadgeTotal > 99 ? '99+' : $alertasBadgeTotal }}
+                        </span>
+                    @endif
+                </a>
                 <form action="{{ route('hardware.index') }}" method="GET" class="relative hidden md:block">
                     <i class="bi bi-search pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"></i>
                     <input type="text" name="q" placeholder="Buscar equipo... ⏎"

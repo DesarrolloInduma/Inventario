@@ -11,4 +11,9 @@ class Leasing extends Model
     public $timestamps = false;
 
     protected $guarded = [];
+
+    protected $casts = [
+        'FechaInicio' => 'date',
+        'FechaVencimiento' => 'date',
+    ];
 }
