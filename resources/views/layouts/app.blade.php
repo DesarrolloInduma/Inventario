@@ -41,7 +41,7 @@
                 ['ruta' => 'softlic.index', 'patron' => 'softlic.*', 'icono' => 'bi-key', 'texto' => 'Licenciado'],
                 ['ruta' => 'softnl.index', 'patron' => 'softnl.*', 'icono' => 'bi-app-indicator', 'texto' => 'Libre'],
             ]],
-            ['ruta' => 'mant.index', 'patron' => 'mant.index|mant.show|mant.destroy', 'icono' => 'bi-tools', 'texto' => 'Mantenimientos'],
+            ['ruta' => 'mant.index', 'patron' => 'mant.index|mant.show|mant.destroy|mant.calendario|mant.edit', 'icono' => 'bi-tools', 'texto' => 'Mantenimientos'],
         ]],
         ['grupo' => 'Configuración', 'admin' => true, 'items' => [
             ['ruta' => 'import.create', 'patron' => 'import.*', 'icono' => 'bi-file-earmark-excel', 'texto' => 'Importar Excel'],

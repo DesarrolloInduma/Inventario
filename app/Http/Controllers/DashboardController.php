@@ -43,6 +43,9 @@ class DashboardController extends Controller
             fputcsv($handle, ['Disponibles', $m['disponibles']]);
             fputcsv($handle, ['Mantenimientos hechos', $m['mant_hechos']]);
             fputcsv($handle, ['Mantenimientos pendientes/vencidos', $m['mant_pendientes']]);
+            fputcsv($handle, ['Mantenimientos programados', $m['mant_programados'] ?? 0]);
+            fputcsv($handle, ['Mantenimientos vencidos', $m['mant_vencidos'] ?? 0]);
+            fputcsv($handle, ['Mantenimientos próximos 30 días', $m['mant_proximos_30'] ?? 0]);
             fputcsv($handle, ['Equipos al dia (mant.)', $m['mant_al_dia']]);
             fputcsv($handle, ['Alertas totales', $data['alertasResumen']['total']]);
             fputcsv($handle, []);

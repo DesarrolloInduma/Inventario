@@ -59,6 +59,18 @@
         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Equipos al día (mant.)</p>
         <p class="mt-1 text-xl font-extrabold text-emerald-700">{{ number_format($metricas['mant_al_dia']) }}</p>
     </div>
+    <a href="{{ route('mant.calendario') }}" class="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 shadow-card">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Mantenimientos programados</p>
+        <p class="mt-1 text-xl font-extrabold text-sky-700">{{ number_format($metricas['mant_programados'] ?? 0) }}</p>
+    </a>
+    <a href="{{ route('mant.index', ['estado' => 'vencido']) }}" class="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 shadow-card">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Mantenimientos vencidos</p>
+        <p class="mt-1 text-xl font-extrabold text-red-700">{{ number_format($metricas['mant_vencidos'] ?? 0) }}</p>
+    </a>
+    <a href="{{ route('mant.calendario') }}" class="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 shadow-card">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Próximos 30 días</p>
+        <p class="mt-1 text-xl font-extrabold text-amber-700">{{ number_format($metricas['mant_proximos_30'] ?? 0) }}</p>
+    </a>
     <a href="{{ route('alertas.index') }}" class="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 transition hover:border-amber-300 hover:bg-amber-100">
         <i class="bi bi-bell text-lg"></i>
         <span><strong>{{ $alertasResumen['total'] }}</strong> alerta(s) activas</span>

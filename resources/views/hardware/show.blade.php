@@ -32,9 +32,11 @@
             <a href="{{ route('hardware.edit', $hardware->Hw_Serial) }}" class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-brand-700 active:scale-[.98]">
                 <i class="bi bi-pencil"></i> Editar equipo
             </a>
+            @if(auth()->user()->esAdmin())
             <a href="{{ route('mant.create', $hardware->Hw_Serial) }}" class="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20 active:scale-[.98]">
                 <i class="bi bi-tools"></i> Registrar mantenimiento
             </a>
+            @endif
             <a href="{{ route('auditorias.create', $hardware->Hw_Serial) }}" class="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20 active:scale-[.98]">
                 <i class="bi bi-clipboard2-check"></i> Auditar
             </a>
@@ -365,7 +367,9 @@
 <div class="mt-5 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card">
     <header class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
         <span class="flex items-center gap-2"><i class="bi bi-tools text-amber-500"></i><h3 class="text-sm font-bold text-slate-700">Mantenimientos ({{ $hardware->mantenimientos->count() }})</h3></span>
+        @if(auth()->user()->esAdmin())
         <a href="{{ route('mant.create', $hardware->Hw_Serial) }}" class="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm shadow-brand-600/30 transition hover:bg-brand-700"><i class="bi bi-plus-lg"></i>Registrar</a>
+        @endif
     </header>
     <div class="overflow-x-auto">
         <table class="w-full min-w-[640px] text-left text-sm">

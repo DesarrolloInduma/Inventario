@@ -121,7 +121,7 @@ class Phase3AlertasTest extends TestCase
         $resumen = app(AlertasInventario::class)->resumen();
         $tipos = $resumen['items']->pluck('tipo');
 
-        $this->assertTrue($tipos->contains('mantenimiento_proximo'));
+        $this->assertTrue($tipos->contains('mantenimiento_ciclo'));
         $this->assertSame(5, $resumen['umbrales']['warn_days']);
         $this->assertSame(2, $resumen['umbrales']['critical_days']);
     }

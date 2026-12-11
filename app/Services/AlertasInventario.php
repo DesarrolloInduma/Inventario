@@ -98,9 +98,14 @@ class AlertasInventario
         return ($item['severidad'] ?? '') === 'critica' ? $critical : $warn;
     }
 
-    public function dedupeKey(string $tipo, string $serial, string $umbral, string $destinatario): string
+    public function dedupeKey(string $tipo, string $serial, string $umbral, string $destinatario, int|string|null $mantenimientoId = null): string
     {
-        return hash('sha256', strtolower($tipo.'|'.$serial.'|'.$umbral.'|'.$destinatario));
+        $base = strtolower($tipo.'|'.$serial.'|'.$umbral.'|'.$destinatario);
+        if ($mantenimientoId !== null && $mantenimientoId !== '') {
+            $base .= '|'.$mantenimientoId;
+        }
+
+        return hash('sha256', $base);
     }
 
     /**
@@ -145,7 +150,7 @@ class AlertasInventario
             'criticas' => $items->where('severidad', 'critica')->count(),
             'avisos' => $items->where('severidad', 'aviso')->count(),
             'por_tipo' => [
-                'mantenimiento' => $items->whereIn('tipo', ['mantenimiento_vencido', 'mantenimiento_proximo'])->count(),
+                'mantenimiento' => $items->filter(fn ($item) => str_starts_with((string) ($item['tipo'] ?? ''), 'mantenimiento_'))->count(),
                 'leasing' => $items->whereIn('tipo', ['leasing_vencido', 'leasing_proximo', 'renovacion_vencida', 'renovacion_proxima'])->count(),
                 'garantia' => $items->whereIn('tipo', ['garantia_vencida', 'garantia_proxima'])->count(),
                 'sin_responsable' => $items->where('tipo', 'sin_responsable')->count(),
@@ -249,7 +254,13 @@ class AlertasInventario
 
             foreach ($resumen['items'] as $item) {
                 $umbral = $this->umbralForItem($item);
-                $key = $this->dedupeKey((string) $item['tipo'], (string) $item['serial'], $umbral, $email);
+                $key = $this->dedupeKey(
+                    (string) $item['tipo'],
+                    (string) $item['serial'],
+                    $umbral,
+                    $email,
+                    $item['mantenimiento_id'] ?? null,
+                );
                 $existing = AlertaNotificacion::query()->where('dedupe_key', $key)->first();
 
                 if ($existing && ! $force) {

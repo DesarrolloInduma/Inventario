@@ -32,8 +32,17 @@
     <h2>Datos del servicio</h2>
     <table>
         <tr><th>Fecha</th><td>{{ optional($mantenimiento->mantenimiento_fecha)->format('d/m/Y') ?? '—' }}</td></tr>
+        <tr><th>Tipo</th><td>{{ $mantenimiento->tipo === 'correctivo' ? 'Correctivo' : 'Preventivo' }}</td></tr>
+        <tr><th>Estado</th><td>{{ $mantenimiento->etiquetaEstado() }}</td></tr>
+        <tr><th>Fecha programada</th><td>{{ optional($mantenimiento->fecha_programada)->format('d/m/Y') ?? '—' }}</td></tr>
+        <tr><th>Fecha de realización</th><td>{{ optional($mantenimiento->fecha_realizacion)->format('d/m/Y') ?? '—' }}</td></tr>
+        <tr><th>Técnico responsable</th><td>{{ $mantenimiento->tecnico->nombre ?? $mantenimiento->mantenimiento_Realiza ?? '—' }}</td></tr>
         <tr><th>Realiza</th><td>{{ $mantenimiento->mantenimiento_Realiza ?? '—' }}</td></tr>
         <tr><th>Recibe</th><td>{{ $mantenimiento->mantenimiento_Recibe ?? '—' }}</td></tr>
+        @if($mostrarDiagnostico ?? true)
+            <tr><th>Diagnóstico</th><td>{{ $mantenimiento->diagnostico ?: 'Sin diagnóstico.' }}</td></tr>
+            <tr><th>Actividades realizadas</th><td>{{ $mantenimiento->actividades_realizadas ?: 'Sin actividades.' }}</td></tr>
+        @endif
         <tr><th>Observaciones</th><td>{{ $mantenimiento->mantenimiento_Observaciones ?: 'Sin observaciones.' }}</td></tr>
     </table>
 

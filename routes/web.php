@@ -91,11 +91,16 @@ Route::middleware('auth')->group(function () {
 
     // Mantenimientos
     Route::get('/mantenimientos', [MantenimientoController::class, 'index'])->name('mant.index');
-    Route::get('/hardware/{serial}/mantenimientos/crear', [MantenimientoController::class, 'create'])->name('mant.create');
-    Route::post('/hardware/{serial}/mantenimientos', [MantenimientoController::class, 'store'])->name('mant.store');
+    Route::get('/mantenimientos/calendario', [MantenimientoController::class, 'calendario'])->name('mant.calendario');
+    Route::get('/hardware/{serial}/mantenimientos/crear', [MantenimientoController::class, 'create'])->name('mant.create')->middleware('admin');
+    Route::post('/hardware/{serial}/mantenimientos', [MantenimientoController::class, 'store'])->name('mant.store')->middleware('admin');
+    Route::get('/mantenimientos/{id}/editar', [MantenimientoController::class, 'edit'])->name('mant.edit')->middleware('admin');
+    Route::put('/mantenimientos/{id}', [MantenimientoController::class, 'update'])->name('mant.update')->middleware('admin');
+    Route::patch('/mantenimientos/{id}/estado', [MantenimientoController::class, 'cambiarEstado'])->name('mant.estado')->middleware('admin');
+    Route::post('/mantenimientos/{id}/siguiente', [MantenimientoController::class, 'programarSiguiente'])->name('mant.siguiente')->middleware('admin');
     Route::get('/mantenimientos/{id}/pdf', [MantenimientoController::class, 'pdf'])->name('mant.pdf');
     Route::get('/mantenimientos/{id}', [MantenimientoController::class, 'show'])->name('mant.show');
-    Route::delete('/mantenimientos/{id}', [MantenimientoController::class, 'destroy'])->name('mant.destroy');
+    Route::delete('/mantenimientos/{id}', [MantenimientoController::class, 'destroy'])->name('mant.destroy')->middleware('admin');
 
     // Importación Excel (solo admin)
     Route::get('/importar-inventario', [\App\Http\Controllers\InventoryImportController::class, 'create'])

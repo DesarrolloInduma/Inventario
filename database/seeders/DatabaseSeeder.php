@@ -236,6 +236,11 @@ class DatabaseSeeder extends Seeder
             $hardware->dispositivos()->sync($sync);
         }
 
+        $tecnico = \App\Models\Tecnico::firstOrCreate(
+            ['nombre' => 'Jerónimo'],
+            ['activo' => true]
+        );
+
         Mantenimiento::create([
             'Hw_Serial' => 'DL3420-IND-001',
             'mantenimiento_RFE_C' => true,
@@ -249,6 +254,12 @@ class DatabaseSeeder extends Seeder
             'mantenimiento_fecha' => '2025-07-15',
             'mantenimiento_Realiza' => 'Jerónimo',
             'mantenimiento_Recibe' => 'Sergio',
+            'tipo' => 'preventivo',
+            'estado' => 'completado',
+            'fecha_programada' => '2025-07-15',
+            'fecha_realizacion' => '2025-07-15',
+            'tecnico_id' => $tecnico->id,
+            'diagnostico_reservado' => false,
         ]);
     }
 }

@@ -19,7 +19,7 @@ class AlertasController extends Controller
         if (is_string($filtro) && $filtro !== '') {
             $items = $items->filter(function (array $item) use ($filtro) {
                 return match ($filtro) {
-                    'mantenimiento' => in_array($item['tipo'], ['mantenimiento_vencido', 'mantenimiento_proximo'], true),
+                    'mantenimiento' => str_starts_with((string) $item['tipo'], 'mantenimiento_'),
                     'leasing' => in_array($item['tipo'], ['leasing_vencido', 'leasing_proximo', 'renovacion_vencida', 'renovacion_proxima'], true),
                     'garantia' => in_array($item['tipo'], ['garantia_vencida', 'garantia_proxima'], true),
                     'sin_responsable' => $item['tipo'] === 'sin_responsable',

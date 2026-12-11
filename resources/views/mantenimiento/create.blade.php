@@ -32,10 +32,44 @@
         </header>
         <div class="grid gap-4 p-6 sm:grid-cols-3">
             <label class="block">
+                <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Registro</span>
+                <select name="estado" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10">
+                    <option value="completado" @selected(old('estado', 'completado') === 'completado')>Completado</option>
+                    <option value="programado" @selected(old('estado') === 'programado')>Programado</option>
+                </select>
+            </label>
+            <label class="block">
+                <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Tipo</span>
+                <select name="tipo" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10">
+                    <option value="preventivo" @selected(old('tipo', 'preventivo') === 'preventivo')>Preventivo</option>
+                    <option value="correctivo" @selected(old('tipo') === 'correctivo')>Correctivo</option>
+                </select>
+            </label>
+            <label class="block">
                 <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Fecha *</span>
                 <input type="date" name="mantenimiento_fecha" value="{{ old('mantenimiento_fecha', date('Y-m-d')) }}"
                        class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10 @error('mantenimiento_fecha') border-red-300 @enderror">
                 @error('mantenimiento_fecha')<span class="mt-1 flex items-center gap-1 text-xs font-medium text-red-600"><i class="bi bi-exclamation-circle"></i>{{ $message }}</span>@enderror
+            </label>
+            <label class="block">
+                <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Fecha programada</span>
+                <input type="date" name="fecha_programada" value="{{ old('fecha_programada') }}"
+                       class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10 @error('fecha_programada') border-red-300 @enderror">
+                @error('fecha_programada')<span class="mt-1 flex items-center gap-1 text-xs font-medium text-red-600"><i class="bi bi-exclamation-circle"></i>{{ $message }}</span>@enderror
+            </label>
+            <label class="block">
+                <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Técnico</span>
+                <select name="tecnico_id" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10">
+                    <option value="">Sin asignar</option>
+                    @foreach($tecnicos as $tecnico)
+                        <option value="{{ $tecnico->id }}" @selected((string) old('tecnico_id') === (string) $tecnico->id)>{{ $tecnico->nombre }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label class="block">
+                <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Nuevo técnico</span>
+                <input type="text" name="tecnico_nuevo" maxlength="80" value="{{ old('tecnico_nuevo') }}"
+                       class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10">
             </label>
             <label class="block">
                 <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Realiza</span>
@@ -99,6 +133,16 @@
                 <textarea name="mantenimiento_Observaciones" rows="2" maxlength="300"
                           placeholder="Resumen del servicio realizado..."
                           class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10">{{ old('mantenimiento_Observaciones') }}</textarea>
+            </li>
+            <li class="py-4">
+                <p class="mb-1.5 text-sm font-semibold text-slate-600">Diagnóstico</p>
+                <textarea name="diagnostico" rows="2" maxlength="2000" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm">{{ old('diagnostico') }}</textarea>
+                <p class="mb-1.5 mt-3 text-sm font-semibold text-slate-600">Actividades realizadas</p>
+                <textarea name="actividades_realizadas" rows="2" maxlength="2000" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm">{{ old('actividades_realizadas') }}</textarea>
+                <label class="mt-3 flex items-center gap-2 text-sm text-slate-600">
+                    <input type="checkbox" name="diagnostico_reservado" value="1" @checked(old('diagnostico_reservado'))>
+                    Diagnóstico reservado
+                </label>
             </li>
         </ul>
     </div>

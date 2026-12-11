@@ -80,6 +80,28 @@ class HardwareBitacora
         ]);
     }
 
+    public function registrarEvento(Hardware $hardware, string $detalle, ?User $actor = null): Auditoria
+    {
+        $who = $actor?->email ?? auth()->user()?->email ?? 'sistema';
+        $hardware->loadMissing(['tipo', 'monitor', 'usuarioInv']);
+
+        return Auditoria::create([
+            'FechaAuditoria' => now(),
+            'Observaciones' => Str::limit('[BITÁCORA] '.$detalle.' por '.$who, 300, ''),
+            'UsuarioInvArea' => Str::limit((string) ($hardware->usuarioInv->UsuarioInvArea ?? 'Sin área'), 50, ''),
+            'Hw_Nombre' => Str::limit((string) $hardware->Hw_Nombre, 50, ''),
+            'UsuarioInvNombre' => Str::limit((string) ($hardware->usuarioInv->UsuarioInvNombre ?? 'Sin asignar'), 50, ''),
+            'Hw_Serial' => $hardware->Hw_Serial,
+            'TipoHardware' => Str::limit((string) ($hardware->tipo->Nombre ?? 'Sin tipo'), 50, ''),
+            'MonitorID' => Str::limit((string) ($hardware->MonitorID ?? 'Sin monitor'), 50, ''),
+            'Monitor_Modelo' => Str::limit((string) ($hardware->monitor->Monitor_Modelo ?? 'Sin modelo'), 20, ''),
+            'SistemaOperativo' => 'Bitácora',
+            'ClaveSO' => '—',
+            'Office' => 'Bitácora',
+            'ClaveOffice' => '—',
+        ]);
+    }
+
     private function stringify(mixed $value): string
     {
         if ($value === null || $value === '') {

@@ -83,7 +83,28 @@ class DashboardInteligencia
             ]);
         }
 
-        $mantHechos = Mantenimiento::count();
+        $hoyFecha = $hoy->toDateString();
+        $limite30 = $hoy->copy()->addDays(30)->toDateString();
+        $mantHechos = Mantenimiento::query()
+            ->where(function ($query) {
+                $query->where('estado', 'completado')->orWhereNull('estado');
+            })
+            ->count();
+        $mantProgramados = Mantenimiento::query()
+            ->where('estado', 'programado')
+            ->where(function ($query) use ($hoyFecha) {
+                $query->whereNull('fecha_programada')->orWhereDate('fecha_programada', '>=', $hoyFecha);
+            })
+            ->count();
+        $mantVencidos = Mantenimiento::query()
+            ->where('estado', 'programado')
+            ->whereDate('fecha_programada', '<', $hoyFecha)
+            ->count();
+        $mantProximos30 = Mantenimiento::query()
+            ->whereIn('estado', ['programado', 'en_proceso'])
+            ->whereDate('fecha_programada', '>=', $hoyFecha)
+            ->whereDate('fecha_programada', '<=', $limite30)
+            ->count();
         $mantPendientes = (int) ($alertasResumen['por_tipo']['mantenimiento'] ?? 0);
         $mantAlDia = max(0, $activos - $mantPendientes);
 
@@ -103,6 +124,9 @@ class DashboardInteligencia
                 'mant_hechos' => $mantHechos,
                 'mant_pendientes' => $mantPendientes,
                 'mant_al_dia' => $mantAlDia,
+                'mant_programados' => $mantProgramados,
+                'mant_vencidos' => $mantVencidos,
+                'mant_proximos_30' => $mantProximos30,
             ],
             'alertasResumen' => $alertasResumen,
             'chartTipos' => [
