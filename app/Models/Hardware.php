@@ -23,6 +23,7 @@ class Hardware extends Model
         'Hw_FechaEntrega' => 'date',
         'Hw_FechaIngresoInventario' => 'date',
         'Hw_FechaRenovacion' => 'date',
+        'Hw_FechaFinGarantia' => 'date',
         'Revisado' => 'boolean',
         'Activo' => 'boolean',
     ];

@@ -71,6 +71,11 @@
             <input type="date" name="Hw_FechaEntrega" value="{{ old('Hw_FechaEntrega', isset($hardware) && $hardware->Hw_FechaEntrega ? $hardware->Hw_FechaEntrega->format('Y-m-d') : '') }}" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm">
             <span class="mt-1 block text-xs font-normal text-slate-400">Día del préstamo al usuario (no devolución ni fin de leasing).</span>
         </label>
+        <label class="text-sm font-semibold text-slate-600">
+            Fin de garantía
+            <input type="date" name="Hw_FechaFinGarantia" value="{{ old('Hw_FechaFinGarantia', isset($hardware) && $hardware->Hw_FechaFinGarantia ? $hardware->Hw_FechaFinGarantia->format('Y-m-d') : '') }}" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm">
+            <span class="mt-1 block text-xs font-normal text-slate-400">Vacío si el equipo no tiene garantía. Avisa a los 30 días y marca crítico a los 15.</span>
+        </label>
     </div>
 </section>
 

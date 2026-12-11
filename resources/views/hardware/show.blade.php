@@ -100,6 +100,7 @@
                     ['Usuario asignado', trim(($hardware->usuarioInv?->UsuarioInvNombre ?? '') . (($hardware->usuarioInv?->UsuarioInvArea ?? null) ? ' · ' . $hardware->usuarioInv->UsuarioInvArea : '')) ?: null, 'bi-person-check'],
                     ['Monitor', trim(($hardware->monitor?->MonitorID ?? '') . ' ' . ($hardware->monitor?->Monitor_Modelo ?? '')) ?: null, 'bi-display'],
                 ];
+                $filasAsignacion[] = ['Fin de garantía', $hardware->Hw_FechaFinGarantia?->format('d/m/Y'), 'bi-shield-check'];
                 if (auth()->user()->esAdmin()) {
                     $filasAsignacion[] = ['Fecha de ingreso al inventario', $hardware->Hw_FechaIngresoInventario?->format('d/m/Y'), 'bi-calendar-plus'];
                     $filasAsignacion[] = ['Fecha de entrega', $hardware->Hw_FechaEntrega?->format('d/m/Y'), 'bi-box-arrow-in-right'];

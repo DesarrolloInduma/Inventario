@@ -29,6 +29,8 @@ class Phase3AlertasTest extends TestCase
             'alerts.warn_days' => 30,
             'alerts.critical_days' => 15,
             'alerts.mantenimiento_ciclo_dias' => 180,
+            'alerts.email_enabled' => false,
+            'mail.default' => 'log',
         ]);
 
         $admin = User::factory()->create([

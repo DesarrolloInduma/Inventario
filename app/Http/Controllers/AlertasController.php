@@ -21,6 +21,7 @@ class AlertasController extends Controller
                 return match ($filtro) {
                     'mantenimiento' => in_array($item['tipo'], ['mantenimiento_vencido', 'mantenimiento_proximo'], true),
                     'leasing' => in_array($item['tipo'], ['leasing_vencido', 'leasing_proximo', 'renovacion_vencida', 'renovacion_proxima'], true),
+                    'garantia' => in_array($item['tipo'], ['garantia_vencida', 'garantia_proxima'], true),
                     'sin_responsable' => $item['tipo'] === 'sin_responsable',
                     'sin_ubicacion' => $item['tipo'] === 'sin_ubicacion',
                     'asignacion' => in_array($item['tipo'], ['sin_responsable', 'sin_ubicacion'], true),

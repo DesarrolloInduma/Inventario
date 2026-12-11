@@ -42,6 +42,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/hardware/{serial}/auditorias', [AuditoriaController::class, 'store'])->name('auditorias.store');
 
     Route::get('/hardware', [HardwareController::class, 'index'])->name('hardware.index');
+    Route::get('/hardware/etiquetas', [HardwareController::class, 'etiquetas'])->name('hardware.etiquetas');
     Route::get('/hardware/crear', [HardwareController::class, 'create'])->name('hardware.create');
     Route::post('/hardware', [HardwareController::class, 'store'])->name('hardware.store');
     Route::get('/impresoras', [HardwareController::class, 'impresoras'])->name('impresoras.index');

@@ -22,6 +22,7 @@
                 ['Ubicación', $hardware->ubicacion?->UbicacionNombre],
                 ['Propietario', $hardware->propietario?->Nombre],
                 ['Estado físico', $hardware->Hw_Estado],
+                ['Fin de garantía', $hardware->Hw_FechaFinGarantia?->format('d/m/Y')],
             ] as [$label, $valor])
                 <div class="flex items-center justify-between gap-4 py-3">
                     <dt class="text-sm text-slate-400">{{ $label }}</dt>

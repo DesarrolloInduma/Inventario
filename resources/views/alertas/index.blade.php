@@ -11,7 +11,7 @@
             <p class="font-display text-xs font-bold uppercase tracking-[.28em] text-cyan-300">Operación · INDUMA</p>
             <h2 class="mt-2 font-display text-3xl font-bold uppercase tracking-wide sm:text-4xl">Centro de alertas</h2>
             <p class="mt-2 max-w-2xl text-sm text-slate-300">
-                Mantenimiento, leasing/renovación, equipos sin responsable o sin ubicación.
+                Mantenimiento, leasing/renovación, garantías y equipos sin responsable o sin ubicación.
                 Umbrales: aviso {{ $resumen['umbrales']['warn_days'] }} días · crítico {{ $resumen['umbrales']['critical_days'] }} días · ciclo mant. {{ $resumen['umbrales']['mantenimiento_ciclo_dias'] }} días.
             </p>
         </div>
@@ -42,13 +42,14 @@
     </div>
 @endunless
 
-<div class="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+<div class="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
     @php
         $cards = [
             ['Todas', $resumen['total'], null, 'bi-bell', 'bg-slate-50 text-slate-600'],
             ['Críticas', $resumen['criticas'], 'critica', 'bi-exclamation-triangle', 'bg-red-50 text-red-600'],
             ['Mantenimiento', $resumen['por_tipo']['mantenimiento'], 'mantenimiento', 'bi-tools', 'bg-orange-50 text-orange-600'],
             ['Leasing / renov.', $resumen['por_tipo']['leasing'], 'leasing', 'bi-file-earmark-text', 'bg-cyan-50 text-cyan-700'],
+            ['Garantías', $resumen['por_tipo']['garantia'], 'garantia', 'bi-shield-check', 'bg-emerald-50 text-emerald-700'],
             ['Sin resp. / ubic.', $resumen['por_tipo']['sin_responsable'] + $resumen['por_tipo']['sin_ubicacion'], 'asignacion', 'bi-geo-alt', 'bg-amber-50 text-amber-700'],
         ];
     @endphp

@@ -6,6 +6,7 @@ use App\Mail\AlertasResumenMail;
 use App\Models\AlertaNotificacion;
 use App\Services\Alertas\AlertTypeProvider;
 use App\Services\Alertas\AsignacionAlertProvider;
+use App\Services\Alertas\GarantiaAlertProvider;
 use App\Services\Alertas\LeasingAlertProvider;
 use App\Services\Alertas\MantenimientoAlertProvider;
 use App\Services\Alertas\RenovacionAlertProvider;
@@ -26,12 +27,13 @@ class AlertasInventario
      */
     public function __construct(?array $providers = null)
     {
-        // Extensible: futuros providers (garantías/licencias) se registran aquí sin tocar el orquestador.
+        // Extensible: futuros providers (licencias) se registran aquí sin tocar el orquestador.
         $this->providers = $providers ?? [
             new AsignacionAlertProvider,
             new MantenimientoAlertProvider,
             new LeasingAlertProvider,
             new RenovacionAlertProvider,
+            new GarantiaAlertProvider,
         ];
     }
 
@@ -145,6 +147,7 @@ class AlertasInventario
             'por_tipo' => [
                 'mantenimiento' => $items->whereIn('tipo', ['mantenimiento_vencido', 'mantenimiento_proximo'])->count(),
                 'leasing' => $items->whereIn('tipo', ['leasing_vencido', 'leasing_proximo', 'renovacion_vencida', 'renovacion_proxima'])->count(),
+                'garantia' => $items->whereIn('tipo', ['garantia_vencida', 'garantia_proxima'])->count(),
                 'sin_responsable' => $items->where('tipo', 'sin_responsable')->count(),
                 'sin_ubicacion' => $items->where('tipo', 'sin_ubicacion')->count(),
             ],

@@ -74,7 +74,18 @@ class Phase2TrazabilidadTest extends TestCase
             ->get(route('hardware.etiqueta', $serial))
             ->assertOk()
             ->assertSee('data:image/svg+xml', false)
-            ->assertSee(route('hardware.ficha', $serial, absolute: false), false);
+            ->assertSee($serial)
+            ->assertDontSee('Fecha de entrega');
+
+        $otro = Hardware::query()->where('Hw_Serial', '!=', $serial)->value('Hw_Serial');
+        if ($otro) {
+            $this->actingAs($admin)
+                ->get(route('hardware.etiquetas', ['seriales' => [$serial, $otro]]))
+                ->assertOk()
+                ->assertSee($serial)
+                ->assertSee($otro)
+                ->assertSee('etiqueta(s) en esta hoja');
+        }
 
         $this->actingAs($consulta)
             ->get(route('hardware.ficha', $serial))

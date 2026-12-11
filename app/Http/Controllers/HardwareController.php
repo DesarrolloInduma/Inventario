@@ -444,14 +444,62 @@ class HardwareController extends Controller
     /** Etiqueta imprimible con QR estable hacia la ficha. */
     public function etiqueta(string $serial, HardwareQr $qr)
     {
-        $hardware = Hardware::with(['tipo', 'modelo.marca', 'usuarioInv'])->findOrFail($serial);
-        $url = $qr->fichaUrl($hardware);
+        $hardware = Hardware::with(['tipo', 'modelo.marca'])->findOrFail($serial);
 
         return view('hardware.etiqueta', [
-            'hardware' => $hardware,
-            'qrUrl' => $url,
-            'qrSvg' => $qr->svgDataUri($url),
+            'labels' => collect([$this->etiquetaDe($hardware, $qr)]),
+            'volver' => route('hardware.show', $hardware->Hw_Serial),
         ]);
+    }
+
+    /** Varias etiquetas pequeñas en una sola hoja. */
+    public function etiquetas(Request $request, HardwareQr $qr)
+    {
+        $seriales = collect($request->input('seriales', []))
+            ->filter(fn ($serial) => is_string($serial) && trim($serial) !== '')
+            ->map(fn ($serial) => trim($serial))
+            ->unique()
+            ->take(60)
+            ->values();
+
+        if ($seriales->isEmpty()) {
+            return redirect()->route('hardware.index')->with('error', 'Seleccione al menos un equipo para imprimir etiquetas.');
+        }
+
+        $porSerial = Hardware::with(['tipo', 'modelo.marca'])
+            ->whereIn('Hw_Serial', $seriales)
+            ->get()
+            ->keyBy('Hw_Serial');
+
+        $labels = $seriales
+            ->map(fn (string $serial) => $porSerial->get($serial))
+            ->filter()
+            ->map(fn (Hardware $hardware) => $this->etiquetaDe($hardware, $qr))
+            ->values();
+
+        if ($labels->isEmpty()) {
+            return redirect()->route('hardware.index')->with('error', 'No se encontraron los equipos seleccionados.');
+        }
+
+        return view('hardware.etiqueta', [
+            'labels' => $labels,
+            'volver' => url()->previous(),
+        ]);
+    }
+
+    /**
+     * @return array{serial:string,nombre:string,meta:string,qrSvg:string}
+     */
+    private function etiquetaDe(Hardware $hardware, HardwareQr $qr): array
+    {
+        $modelo = trim(($hardware->modelo?->marca?->Nombre ?? '').' '.($hardware->modelo?->Nombre ?? ''));
+
+        return [
+            'serial' => (string) $hardware->Hw_Serial,
+            'nombre' => (string) ($hardware->Hw_Nombre ?: $hardware->Hw_Serial),
+            'meta' => trim(($hardware->tipo->Nombre ?? 'Equipo').($modelo !== '' ? ' · '.$modelo : '')),
+            'qrSvg' => $qr->svgDataUri($qr->fichaUrl($hardware)),
+        ];
     }
 
     public function storeActa(Request $request, string $serial)
@@ -619,6 +667,7 @@ class HardwareController extends Controller
             'Revisado' => ['nullable', 'boolean'],
             'Activo' => ['nullable', 'boolean'],
             'Hw_FechaRenovacion' => ['nullable', 'date'],
+            'Hw_FechaFinGarantia' => ['nullable', 'date'],
             'Hw_Estado' => ['nullable', 'string', 'max:50'],
             'MacEthernet' => ['nullable', 'string', 'max:50', SqlServer::uniqueRule('Hardware', 'MacEthernet', $ignoreSerial, 'Hw_Serial')],
             'MacWireless' => ['nullable', 'string', 'max:50', SqlServer::uniqueRule('Hardware', 'MacWireless', $ignoreSerial, 'Hw_Serial')],

@@ -10,7 +10,7 @@
 @section('page_title', $tituloModulo)
 
 @section('content')
-<div x-data="{ q: '' }" x-effect="$refs.rows && $refs.rows.querySelectorAll('tr[data-row]').forEach(row => row.hidden = !!q && !row.textContent.toLowerCase().includes(q.toLowerCase()))">
+<div x-data="{ q: '', seleccion: 0 }" x-effect="$refs.rows && $refs.rows.querySelectorAll('tr[data-row]').forEach(row => row.hidden = !!q && !row.textContent.toLowerCase().includes(q.toLowerCase()))">
     <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
             <div class="flex items-center gap-3"><span class="grid size-11 place-items-center rounded-2xl bg-brand-600 text-white shadow-lg shadow-brand-600/25"><i class="bi {{ $iconosModulo[$modulo] }} text-xl"></i></span><div><h2 class="text-2xl font-extrabold tracking-tight text-slate-900">{{ $tituloModulo }}</h2><p class="text-sm text-slate-500">Consulta y administra {{ in_array($modulo, ['computadores'], true) ? 'los ' : 'las ' }}{{ strtolower($tituloModulo) }} registrados.</p></div></div>
@@ -26,18 +26,20 @@
     <div class="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
         <label class="relative min-w-[240px] flex-1 sm:max-w-md"><i class="bi bi-search pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"></i><input type="search" x-model.debounce.150ms="q" placeholder="Buscar serial, equipo, usuario..." class="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-4 text-sm outline-none transition focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-500/10"></label>
         <form method="GET" class="relative min-w-[240px] flex-1 sm:max-w-md"><i class="bi bi-database-search pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"></i><input type="search" name="q" value="{{ $q }}" placeholder="Buscar serial, nombre, área o correo..." class="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-4 text-sm outline-none transition focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-500/10"></form>
-        <span class="ml-auto rounded-full bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700">{{ $hardware->total() }} equipo(s)</span>
+        <span class="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700">{{ $hardware->total() }} equipo(s)</span>
+        <button type="button" @click="if (seleccion > 0) $refs.etiquetas.requestSubmit()" :disabled="seleccion === 0" class="ml-auto inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"><i class="bi bi-qr-code"></i>Imprimir etiquetas (<span x-text="seleccion">0</span>)</button>
     </div>
 
-    <div class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card">
+    <form id="form-etiquetas" x-ref="etiquetas" method="GET" action="{{ route('hardware.etiquetas') }}" class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card">
         <div class="max-h-[min(62vh,620px)] overflow-auto">
             <table class="w-full min-w-[1120px] text-left text-sm">
                 <thead class="sticky top-0 z-10 bg-slate-900 text-[11px] uppercase tracking-wider text-white">
-                    <tr><th class="px-4 py-3.5">Acciones</th><th class="px-4 py-3.5">Serial</th><th class="px-4 py-3.5">Nombre equipo</th><th class="px-4 py-3.5">Tipo</th><th class="px-4 py-3.5">Usuario</th><th class="px-4 py-3.5">Cargo</th><th class="px-4 py-3.5">Área</th><th class="px-4 py-3.5">Correo</th><th class="px-4 py-3.5">Ubicación</th>@if(auth()->user()->esAdmin())<th class="px-4 py-3.5">Fecha de entrega</th>@endif</tr>
+                    <tr><th class="px-4 py-3.5"><input type="checkbox" title="Seleccionar esta página" @change="document.querySelectorAll('[data-etiqueta]').forEach(c => { if (!c.closest('tr').hidden) c.checked = $el.checked }); seleccion = document.querySelectorAll('[data-etiqueta]:checked').length"></th><th class="px-4 py-3.5">Acciones</th><th class="px-4 py-3.5">Serial</th><th class="px-4 py-3.5">Nombre equipo</th><th class="px-4 py-3.5">Tipo</th><th class="px-4 py-3.5">Usuario</th><th class="px-4 py-3.5">Cargo</th><th class="px-4 py-3.5">Área</th><th class="px-4 py-3.5">Correo</th><th class="px-4 py-3.5">Ubicación</th>@if(auth()->user()->esAdmin())<th class="px-4 py-3.5">Fecha de entrega</th>@endif</tr>
                 </thead>
                 <tbody x-ref="rows" class="divide-y divide-slate-100">
                     @forelse($hardware as $eq)
                         <tr data-row class="group transition hover:bg-brand-50/40">
+                            <td class="px-4 py-3.5"><input type="checkbox" name="seriales[]" value="{{ $eq->Hw_Serial }}" data-etiqueta @change="seleccion = document.querySelectorAll('[data-etiqueta]:checked').length"></td>
                             <td class="px-4 py-3.5"><div class="flex items-center gap-1.5"><a href="{{ route('hardware.show', $eq->Hw_Serial) }}" title="Ver detalle" class="grid size-8 place-items-center rounded-lg bg-brand-600 text-white shadow-sm transition hover:bg-brand-700"><i class="bi bi-eye-fill"></i></a><a href="{{ route('hardware.edit', $eq->Hw_Serial) }}" title="Editar" class="grid size-8 place-items-center rounded-lg bg-emerald-600 text-white shadow-md ring-1 ring-emerald-700/40 transition hover:bg-emerald-700"><i class="bi bi-pencil-fill"></i></a><a href="{{ route('mant.create', $eq->Hw_Serial) }}" title="Registrar mantenimiento" class="grid size-8 place-items-center rounded-lg bg-orange-600 text-white shadow-md ring-1 ring-orange-700/40 transition hover:bg-orange-700"><i class="bi bi-tools"></i></a></div></td>
                             <td class="px-4 py-3.5"><span class="font-mono text-xs font-bold text-slate-700">{{ $eq->Hw_Serial }}</span></td>
                             <td class="px-4 py-3.5"><p class="font-semibold text-slate-700">{{ $eq->Hw_Nombre }}</p>@if(!$eq->Activo)<span class="text-xs font-semibold text-red-600">Inactivo</span>@endif</td>
@@ -52,13 +54,13 @@
                             @endif
                         </tr>
                     @empty
-                        <tr><td colspan="{{ auth()->user()->esAdmin() ? 10 : 9 }}"><x-empty-state icono="{{ $iconosModulo[$modulo] }}" texto="{{ $q !== '' ? 'Sin resultados para «' . $q . '».' : 'Aún no hay ' . strtolower($tituloModulo) . ' registrados.' }}" accion="{{ $rutasCrear[$modulo] }}" boton="{{ 'Registrar ' . ($modulo === 'computadores' ? 'computador' : ($modulo === 'impresoras' ? 'impresora' : 'cámara')) }}" /></td></tr>
+                        <tr><td colspan="{{ auth()->user()->esAdmin() ? 11 : 10 }}"><x-empty-state icono="{{ $iconosModulo[$modulo] }}" texto="{{ $q !== '' ? 'Sin resultados para «' . $q . '».' : 'Aún no hay ' . strtolower($tituloModulo) . ' registrados.' }}" accion="{{ $rutasCrear[$modulo] }}" boton="{{ 'Registrar ' . ($modulo === 'computadores' ? 'computador' : ($modulo === 'impresoras' ? 'impresora' : 'cámara')) }}" /></td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3.5 text-sm text-slate-500"><div>{{ $hardware->links() }}</div>@if(auth()->user()->esAdmin())<div class="text-xs text-slate-400">Fecha de entrega = día del préstamo al usuario</div>@endif</div>
-    </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3.5 text-sm text-slate-500"><div>{{ $hardware->links() }}</div><div class="text-xs text-slate-400">Marque equipos de esta página e imprima varias etiquetas QR en una sola hoja.@if(auth()->user()->esAdmin()) Fecha de entrega = día del préstamo al usuario.@endif</div></div>
+    </form>
 </div>
 @endsection
 

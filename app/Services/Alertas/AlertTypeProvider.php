@@ -6,8 +6,8 @@ use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * Contrato extensible para futuros tipos (garantías, licencias, etc.).
- * No implementar esos tipos todavía: solo registrar providers activos.
+ * Contrato extensible para futuros tipos (licencias, etc.).
+ * Registrar cada tipo como provider; no reescribir el orquestador.
  */
 interface AlertTypeProvider
 {
