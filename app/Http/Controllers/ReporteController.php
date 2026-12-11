@@ -20,7 +20,7 @@ class ReporteController extends Controller
     public function hardware(Request $request)
     {
         [$hardware, $q, $activo, $ubicacionId] = $this->filteredHardware($request);
-        $ubicaciones = Ubicacion::orderBy('UbicacionNombre')->get();
+        $ubicaciones = Ubicacion::paraSeleccion();
 
         return view('reportes.hardware', compact('hardware', 'q', 'activo', 'ubicacionId', 'ubicaciones'));
     }

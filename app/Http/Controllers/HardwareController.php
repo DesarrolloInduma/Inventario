@@ -98,7 +98,7 @@ class HardwareController extends Controller
             'propietarios' => Propietario::orderBy('Nombre')->get(),
             'proveedores' => Proveedor::orderBy('Nombre')->get(),
             'leasings' => Leasing::orderBy('Entidad')->get(),
-            'ubicaciones' => Ubicacion::orderBy('UbicacionNombre')->get(),
+            'ubicaciones' => Ubicacion::paraSeleccion(),
             'seguros' => Seguro::orderBy('SeguroID')->get(),
             'dispositivos' => Dispositivo::orderBy('Dispositivos_Nombre')->get(),
             'softwareLicenciado' => Software_Licenciado::orderBy('Software_Clave')->get(),
@@ -216,7 +216,7 @@ class HardwareController extends Controller
             'propietarios' => Propietario::orderBy('Nombre')->get(),
             'proveedores' => Proveedor::orderBy('Nombre')->get(),
             'leasings' => Leasing::orderBy('Entidad')->get(),
-            'ubicaciones' => Ubicacion::orderBy('UbicacionNombre')->get(),
+            'ubicaciones' => Ubicacion::paraSeleccion(),
             'seguros' => Seguro::orderBy('SeguroID')->get(),
             'dispositivos' => Dispositivo::orderBy('Dispositivos_Nombre')->get(),
             'softwareLicenciado' => Software_Licenciado::orderBy('Software_Clave')->get(),
@@ -263,7 +263,7 @@ class HardwareController extends Controller
             $before,
             $after,
             $request->user(),
-            'actualizaciÛn',
+            'actualizaci√≥n',
             $historialFields
         );
 
@@ -331,7 +331,7 @@ class HardwareController extends Controller
             $before,
             ['Activo' => true],
             $request->user(),
-            'reactivaciÛn',
+            'reactivaci√≥n',
             ['Activo']
         );
 
@@ -352,7 +352,7 @@ class HardwareController extends Controller
             'Observacion_Fecha' => now()->toDateString(),
         ]);
 
-        return back()->with('ok', 'ObservaciÛn registrada.');
+        return back()->with('ok', 'Observaci√≥n registrada.');
     }
 
     public function destroyObservation(string $serial, int $id)
@@ -362,7 +362,7 @@ class HardwareController extends Controller
             ->firstOrFail()
             ->delete();
 
-        return back()->with('ok', 'ObservaciÛn eliminada.');
+        return back()->with('ok', 'Observaci√≥n eliminada.');
     }
 
     public function syncDevices(Request $request, string $serial)
@@ -380,7 +380,7 @@ class HardwareController extends Controller
 
         $sync = [];
         foreach ($seleccionados as $codigo) {
-            // ValidaciÛn = perifÈrico verificado fÌsicamente en entrega/inventario.
+            // Validaci√≥n = perif√©rico verificado f√≠sicamente en entrega/inventario.
             $sync[$codigo] = ['Validacion' => in_array($codigo, $validados, true)];
         }
 
@@ -428,7 +428,7 @@ class HardwareController extends Controller
         return back()->with('ok', 'Cambio de usuario registrado.');
     }
 
-    /** Ficha p˙blica-segura (sin fechas admin); usada por el QR. */
+    /** Ficha p√∫blica-segura (sin fechas admin); usada por el QR. */
     public function ficha(string $serial)
     {
         $hardware = Hardware::with([
@@ -452,7 +452,7 @@ class HardwareController extends Controller
         ]);
     }
 
-    /** Varias etiquetas pequeÒas en una sola hoja. */
+    /** Varias etiquetas peque√±as en una sola hoja. */
     public function etiquetas(Request $request, HardwareQr $qr)
     {
         $seriales = collect($request->input('seriales', []))
@@ -497,7 +497,7 @@ class HardwareController extends Controller
         return [
             'serial' => (string) $hardware->Hw_Serial,
             'nombre' => (string) ($hardware->Hw_Nombre ?: $hardware->Hw_Serial),
-            'meta' => trim(($hardware->tipo->Nombre ?? 'Equipo').($modelo !== '' ? ' ∑ '.$modelo : '')),
+            'meta' => trim(($hardware->tipo->Nombre ?? 'Equipo').($modelo !== '' ? ' ¬∑ '.$modelo : '')),
             'qrSvg' => $qr->svgDataUri($qr->fichaUrl($hardware)),
         ];
     }
@@ -677,7 +677,7 @@ class HardwareController extends Controller
             'PropietarioID.required' => 'Seleccione un propietario.',
             'ProveedorID.required' => 'Seleccione un proveedor.',
             'LeasingID.required' => 'Seleccione un contrato de leasing.',
-            'UbicacionId.required' => 'Seleccione una ubicaciÛn.',
+            'UbicacionId.required' => 'Seleccione una ubicaci√≥n.',
         ]));
 
         foreach (['Revisado', 'Activo'] as $flag) {
@@ -695,7 +695,7 @@ class HardwareController extends Controller
             $data['MacWireless'] = null;
         }
 
-        // No auto-asignar cat·logos: deben venir del formulario.
+        // No auto-asignar cat√°logos: deben venir del formulario.
         unset($data['acta_archivo'], $data['acta_titulo']);
 
         return $data;

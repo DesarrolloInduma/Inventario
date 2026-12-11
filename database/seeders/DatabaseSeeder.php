@@ -82,8 +82,9 @@ class DatabaseSeeder extends Seeder
         Propietario::create(['Nombre' => 'INDUMA']);
         Proveedor::create(['ProveedorID' => 'PROV001', 'Nombre' => 'Distribuidor Tecnológico S.A.S.']);
         Seguro::create(['SeguroID' => 1, 'Seguro_Nombre' => 'Póliza todo riesgo']);
-        Ubicacion::create(['UbicacionNombre' => 'Sede Principal']);
-        Ubicacion::create(['UbicacionNombre' => 'Bodega TI']);
+        Ubicacion::create(['UbicacionNombre' => 'Sede Tesorito']);
+        Ubicacion::create(['UbicacionNombre' => 'Mi Casa Induma']);
+        Ubicacion::create(['UbicacionNombre' => 'PYP']);
 
         $leasing = Leasing::create([
             'Entidad' => 'Leasing Andina',
@@ -150,7 +151,7 @@ class DatabaseSeeder extends Seeder
         $tipoPortatil = Tipo::where('Nombre', 'Portátil')->value('TipoID');
         $tipoEscritorio = Tipo::where('Nombre', 'Escritorio')->value('TipoID');
         $propietarioId = Propietario::query()->value('PropietarioID');
-        $ubicacionSede = Ubicacion::where('UbicacionNombre', 'Sede Principal')->value('UbicacionId');
+        $ubicacionSede = Ubicacion::where('UbicacionNombre', 'Sede Tesorito')->value('UbicacionId');
         $seguroId = Seguro::query()->value('SeguroID');
 
         $equipos = [
@@ -244,7 +245,7 @@ class DatabaseSeeder extends Seeder
             'mantenimiento_LTYM_C' => false,
             'mantenimiento_LM_C' => true,
             'mantenimiento_O_C' => false,
-            'mantenimiento_Observaciones' => 'Mantenimiento preventivo semestral sede principal.',
+            'mantenimiento_Observaciones' => 'Mantenimiento preventivo semestral sede tesorito.',
             'mantenimiento_fecha' => '2025-07-15',
             'mantenimiento_Realiza' => 'Jerónimo',
             'mantenimiento_Recibe' => 'Sergio',
