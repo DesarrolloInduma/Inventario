@@ -28,10 +28,7 @@
             ['ruta' => 'dashboard', 'patron' => 'dashboard', 'icono' => 'bi-speedometer2', 'texto' => 'Panel principal'],
             ['ruta' => 'alertas.index', 'patron' => 'alertas.*', 'icono' => 'bi-bell', 'texto' => 'Alertas'],
             ['ruta' => 'auditorias.index', 'patron' => 'auditorias.*', 'icono' => 'bi-clipboard2-check', 'texto' => 'Auditorías'],
-            ['ruta' => 'reportes.index', 'patron' => 'reportes.*', 'icono' => 'bi-file-earmark-bar-graph', 'texto' => 'Reportes', 'children' => [
-                ['ruta' => 'reportes.hardware', 'patron' => 'reportes.hardware', 'icono' => 'bi-pc-display', 'texto' => 'Hardware'],
-                ['ruta' => 'reportes.software', 'patron' => 'reportes.software', 'icono' => 'bi-key', 'texto' => 'Software licenciado'],
-            ]],
+            ['ruta' => 'reportes.index', 'patron' => 'reportes.*', 'icono' => 'bi-file-earmark-bar-graph', 'texto' => 'Reportes'],
         ]],
         ['grupo' => 'Inventario', 'items' => [
             ['ruta' => 'hardware.index', 'patron' => 'hardware.*|mant.create|mant.store', 'icono' => 'bi-pc-display', 'texto' => 'Computadores'],

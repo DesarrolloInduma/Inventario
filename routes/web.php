@@ -33,10 +33,14 @@ Route::middleware('auth')->group(function () {
         ->name('alertas.notificar')
         ->middleware('admin');
     Route::get('/reportes', [ReporteController::class, 'index'])->name('reportes.index');
+    Route::get('/reportes/pdf/{reporte}', [ReporteController::class, 'pdf'])->name('reportes.pdf');
     Route::get('/reportes/hardware', [ReporteController::class, 'hardware'])->name('reportes.hardware');
     Route::get('/reportes/hardware.csv', [ReporteController::class, 'hardwareCsv'])->name('reportes.hardware.csv');
     Route::get('/reportes/software', [ReporteController::class, 'software'])->name('reportes.software');
-    Route::get('/reportes/auditoria', [ReporteController::class, 'auditoria'])->name('reportes.auditoria');
+    Route::get('/reportes/auditoria', [ReporteController::class, 'auditoria'])
+        ->name('reportes.auditoria')
+        ->middleware('admin');
+
     Route::get('/auditorias', [AuditoriaController::class, 'index'])->name('auditorias.index');
     Route::get('/hardware/{serial}/auditorias/crear', [AuditoriaController::class, 'create'])->name('auditorias.create');
     Route::post('/hardware/{serial}/auditorias', [AuditoriaController::class, 'store'])->name('auditorias.store');
