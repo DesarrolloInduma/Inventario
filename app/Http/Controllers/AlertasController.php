@@ -4,13 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\AlertaNotificacion;
 use App\Services\AlertasInventario;
+use App\Services\AlertasSchedulerEstado;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class AlertasController extends Controller
 {
-    public function index(AlertasInventario $alertas): View
+    public function index(AlertasInventario $alertas, AlertasSchedulerEstado $scheduler): View
     {
         $resumen = $alertas->resumen();
         $filtro = request('tipo');
@@ -31,11 +32,19 @@ class AlertasController extends Controller
             })->values();
         }
 
+        $schedulerEstado = null;
+        if (auth()->user()?->esAdmin()) {
+            $schedulerEstado = $scheduler->resumenAdmin(
+                (int) config('alerts.scheduler_stale_hours', 25)
+            );
+        }
+
         return view('alertas.index', [
             'resumen' => $resumen,
             'items' => $items,
             'filtro' => $filtro,
             'recipients' => $alertas->recipients(),
+            'schedulerEstado' => $schedulerEstado,
         ]);
     }
 

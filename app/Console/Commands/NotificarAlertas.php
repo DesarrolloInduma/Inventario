@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\AlertasInventario;
+use App\Services\AlertasSchedulerEstado;
 use Illuminate\Console\Command;
 
 class NotificarAlertas extends Command
@@ -13,7 +14,7 @@ class NotificarAlertas extends Command
 
     protected $description = 'Envía por correo el resumen de alertas a destinatarios @induma.com.co (ALERT_EMAIL_RECIPIENTS)';
 
-    public function handle(AlertasInventario $alertas): int
+    public function handle(AlertasInventario $alertas, AlertasSchedulerEstado $scheduler): int
     {
         if ($this->option('dry-run')) {
             $resumen = $alertas->resumen();
@@ -45,8 +46,12 @@ class NotificarAlertas extends Command
             $this->line('Destinatarios: '.implode(', ', $resultado['recipients']));
         }
 
-        return $resultado['failed'] > 0 && $resultado['sent'] === 0
-            ? self::FAILURE
-            : self::SUCCESS;
+        $falloTotal = $resultado['failed'] > 0 && $resultado['sent'] === 0;
+
+        if (! $falloTotal) {
+            $scheduler->marcarExito();
+        }
+
+        return $falloTotal ? self::FAILURE : self::SUCCESS;
     }
 }

@@ -108,9 +108,68 @@ php artisan alertas:notificar
 php artisan schedule:work
 ```
 
-El envío programado es a las 7:00, hora de Bogotá. En Windows hace falta una tarea que ejecute `php artisan schedule:run`.
+El envío programado es a las 7:00, hora de Bogotá (`ALERT_SCHEDULE_HOUR`). Cada ejecución **exitosa** de `alertas:notificar` guarda la fecha/hora en la tabla `alerta_scheduler_estado`. En `/alertas`, solo el administrador ve un aviso si pasaron más de 25 horas sin corrida exitosa (`ALERT_SCHEDULER_STALE_HOURS`).
 
-El detalle está en [docs/alertas-correo.md](docs/alertas-correo.md).
+Laravel no dispara el cron solo: hay que dejar un disparador externo. Opciones paso a paso:
+
+### 1. Programador de tareas de Windows (recomendado en IIS)
+
+1. Abra PowerShell **como Administrador**.
+2. Vaya a la carpeta del proyecto.
+3. Ejecute el script de registro:
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\scripts\register-alertas-scheduler.ps1
+# o, si php no está en el PATH:
+.\scripts\register-alertas-scheduler.ps1 -PhpPath "C:\xampp\php\php.exe"
+```
+
+También puede usar `scripts\register-alertas-scheduler.bat`.
+
+4. Compruebe la tarea:
+
+```powershell
+schtasks /Query /TN InventarioInduma-LaravelSchedule /V /FO LIST
+php artisan schedule:list
+```
+
+La tarea corre `php artisan schedule:run` **cada minuto**. Laravel decide si toca enviar alertas a la hora configurada. Para quitarla: `.\scripts\register-alertas-scheduler.ps1 -Unregister`.
+
+### 2. NSSM con `schedule:work`
+
+1. Descargue [NSSM](https://nssm.cc/) e instálelo en el PATH.
+2. Registre un servicio que mantenga vivo el worker:
+
+```bat
+nssm install InventarioScheduleWork "C:\xampp\php\php.exe"
+nssm set InventarioScheduleWork AppParameters "C:\ruta\Inventario\artisan schedule:work"
+nssm set InventarioScheduleWork AppDirectory "C:\ruta\Inventario"
+nssm set InventarioScheduleWork Start SERVICE_AUTO_START
+nssm start InventarioScheduleWork
+```
+
+`schedule:work` no termina: NSSM lo reinicia si cae. No combine este servicio con la tarea cada minuto del punto 1 (basta uno de los dos).
+
+### 3. Cron en Linux
+
+```cron
+* * * * * cd /var/www/inventario && php artisan schedule:run >> /dev/null 2>&1
+```
+
+O un proceso supervisado: `php artisan schedule:work`.
+
+### 4. Docker (opcional, no cambia el despliegue actual)
+
+El `docker-compose.yml` de la app sigue igual. Para añadir un sidecar de scheduler:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.scheduler.yml up -d
+```
+
+Ese overlay levanta el servicio `scheduler` con `php artisan schedule:work` usando la misma imagen y `.env`. En producción IIS no es obligatorio.
+
+Más detalle SMTP/Mailtrap: [docs/alertas-correo.md](docs/alertas-correo.md).
 
 ## Importar Excel
 

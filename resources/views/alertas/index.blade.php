@@ -42,6 +42,34 @@
     </div>
 @endunless
 
+@if(auth()->user()->esAdmin() && isset($schedulerEstado) && $schedulerEstado['retrasado'])
+    <div class="mb-5 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+        <i class="bi bi-exclamation-octagon mt-0.5"></i>
+        <div>
+            <p class="font-bold">El programador de alertas no ha corrido a tiempo</p>
+            <p class="mt-1">
+                @if($schedulerEstado['ultima'])
+                    Última ejecución exitosa de <code>alertas:notificar</code>:
+                    {{ $schedulerEstado['ultima']->timezone(config('app.timezone', 'UTC'))->format('d/m/Y H:i') }}
+                    (hace {{ number_format((float) ($schedulerEstado['horas_sin_ejecucion'] ?? 0), 1) }} h).
+                @else
+                    Aún no hay registro de una ejecución exitosa de <code>alertas:notificar</code>.
+                @endif
+                El aviso aparece cuando pasan más de {{ $schedulerEstado['limite_horas'] }} horas.
+                Revise el Programador de tareas, NSSM, cron o Docker (ver README).
+            </p>
+        </div>
+    </div>
+@elseif(auth()->user()->esAdmin() && isset($schedulerEstado) && $schedulerEstado['ultima'])
+    <div class="mb-5 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+        <i class="bi bi-check-circle mt-0.5"></i>
+        <p>
+            Última ejecución exitosa de <code>alertas:notificar</code>:
+            {{ $schedulerEstado['ultima']->timezone(config('app.timezone', 'UTC'))->format('d/m/Y H:i') }}.
+        </p>
+    </div>
+@endif
+
 <div class="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
     @php
         $cards = [

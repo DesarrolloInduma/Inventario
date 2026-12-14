@@ -49,4 +49,10 @@ return [
     */
     'max_retries' => max(1, (int) env('ALERT_EMAIL_MAX_RETRIES', 3)),
 
+    /*
+    | Horas sin una ejecución exitosa de alertas:notificar antes de avisar
+    | al administrador en /alertas.
+    */
+    'scheduler_stale_hours' => max(1, (int) env('ALERT_SCHEDULER_STALE_HOURS', 25)),
+
 ];

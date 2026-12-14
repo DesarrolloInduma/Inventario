@@ -51,18 +51,19 @@ Historial admin: `/alertas/historial` (solo lectura).
 
 En `bootstrap/app.php` → `alertas:notificar` a la hora `ALERT_SCHEDULE_HOUR` (default 07:00).
 
-### Windows / IIS (T_TI6)
+Cada corrida **exitosa** del comando (no `--dry-run`, no fallo total de correo) actualiza `alerta_scheduler_estado`. En `/alertas` el admin ve aviso si pasan más de `ALERT_SCHEDULER_STALE_HOURS` (default 25).
 
-Laravel no dispara solo el cron: hace falta el Programador de tareas.
+### Windows / IIS
 
-**Programador de tareas (recomendado)**
+Laravel no dispara solo el cron. Use el script del repo:
 
-1. Tarea cada 1 minuto (o diaria a la hora deseada).
-2. Programa: `php`
-3. Argumentos: `C:\ruta\Inventario\artisan schedule:run`
-4. Iniciar en: carpeta del proyecto.
+```powershell
+.\scripts\register-alertas-scheduler.ps1
+.\scripts\register-alertas-scheduler.ps1 -PhpPath "C:\xampp\php\php.exe"
+.\scripts\register-alertas-scheduler.ps1 -Unregister
+```
 
-**Desarrollo:** `php artisan schedule:work`
+Alternativas: NSSM + `schedule:work`, cron en Linux, o `docker-compose.scheduler.yml`. Paso a paso completo en el README.
 
 ## Dedupe
 
