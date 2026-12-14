@@ -157,8 +157,9 @@ class DellLatitude3420ImportSeeder extends Seeder
             ['SeguroID' => 1],
             ['SeguroID' => 1, 'Seguro_Nombre' => 'Póliza todo riesgo']
         );
-        Ubicacion::firstOrCreate(['UbicacionNombre' => 'Sede Principal']);
-        Ubicacion::firstOrCreate(['UbicacionNombre' => 'Bodega TI']);
+        Ubicacion::firstOrCreate(['UbicacionNombre' => 'Sede Tesorito']);
+        Ubicacion::firstOrCreate(['UbicacionNombre' => 'Mi Casa Induma']);
+        Ubicacion::firstOrCreate(['UbicacionNombre' => 'PYP']);
     }
 
     /**
@@ -232,18 +233,7 @@ class DellLatitude3420ImportSeeder extends Seeder
 
     private function ensureUbicacion(?string $area): ?int
     {
-        if ($area === null || trim($area) === '') {
-            return Ubicacion::where('UbicacionNombre', 'Sede Principal')->value('UbicacionId');
-        }
-
-        $clean = preg_replace('/^\(CAJA\d+\)\s*/i', '', $area) ?? $area;
-        $clean = trim(preg_replace('/\s+/', ' ', $clean) ?? $clean);
-        $short = Str::limit($clean, 20, '');
-
-        return Ubicacion::firstOrCreate(
-            ['UbicacionNombre' => $short],
-            ['UbicacionNombre' => $short]
-        )->UbicacionId;
+        return Ubicacion::idDesdeArea($area);
     }
 
     private function normalizeArea(mixed $area): ?string
@@ -257,8 +247,8 @@ class DellLatitude3420ImportSeeder extends Seeder
         }
 
         $map = [
-            'abstecimiento' => 'Abastecimiento',
-            'finnciera' => 'Financiera',
+            'abastecimiento' => 'Abastecimiento',
+            'financiera' => 'Financiera',
             'calidad' => 'Calidad',
             'comercial' => 'Comercial',
             'mercadeo' => 'Mercadeo',

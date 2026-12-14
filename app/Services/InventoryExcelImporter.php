@@ -723,7 +723,9 @@ class InventoryExcelImporter
             ['SeguroID' => 1],
             ['SeguroID' => 1, 'Seguro_Nombre' => 'Póliza todo riesgo']
         );
-        Ubicacion::firstOrCreate(['UbicacionNombre' => 'Sede Principal']);
+        foreach (['Sede Tesorito', 'Mi Casa Induma', 'PYP'] as $sede) {
+            Ubicacion::firstOrCreate(['UbicacionNombre' => $sede]);
+        }
         Leasing::firstOrCreate(
             ['Contrato' => 'CTR-IMPORT-GEN'],
             [
@@ -855,18 +857,7 @@ class InventoryExcelImporter
 
     private function ensureUbicacion(?string $area): ?int
     {
-        if ($area === null || trim($area) === '') {
-            return Ubicacion::where('UbicacionNombre', 'Sede Principal')->value('UbicacionId');
-        }
-
-        $clean = preg_replace('/^\(CAJA\d+\)\s*/i', '', $area) ?? $area;
-        $clean = trim(preg_replace('/\s+/', ' ', $clean) ?? $clean);
-        $short = Str::limit($clean, 20, '');
-
-        return Ubicacion::firstOrCreate(
-            ['UbicacionNombre' => $short],
-            ['UbicacionNombre' => $short]
-        )->UbicacionId;
+        return Ubicacion::idDesdeArea($area);
     }
 
     private function normalizeArea(?string $area): ?string
