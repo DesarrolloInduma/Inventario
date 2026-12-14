@@ -1,5 +1,5 @@
 # Overlay opcional: servicio que mantiene vivo `php artisan schedule:work`.
-# No reemplaza el despliegue actual (IIS / docker-compose.yml).
+# No reemplaza el despliegue de producción en Ubuntu (Nginx + cron).
 #
 # Uso:
 #   docker compose -f docker-compose.yml -f docker-compose.scheduler.yml up -d

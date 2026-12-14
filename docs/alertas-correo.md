@@ -1,4 +1,4 @@
-# Alertas por correo — SMTP, Mailtrap y scheduler (Windows)
+# Alertas por correo — SMTP, Mailtrap y scheduler
 
 ## Destinatarios
 
@@ -53,17 +53,13 @@ En `bootstrap/app.php` → `alertas:notificar` a la hora `ALERT_SCHEDULE_HOUR` (
 
 Cada corrida **exitosa** del comando (no `--dry-run`, no fallo total de correo) actualiza `alerta_scheduler_estado`. En `/alertas` el admin ve aviso si pasan más de `ALERT_SCHEDULER_STALE_HOURS` (default 25).
 
-### Windows / IIS
+### Ubuntu (producción)
 
-Laravel no dispara solo el cron. Use el script del repo:
-
-```powershell
-.\scripts\register-alertas-scheduler.ps1
-.\scripts\register-alertas-scheduler.ps1 -PhpPath "C:\xampp\php\php.exe"
-.\scripts\register-alertas-scheduler.ps1 -Unregister
+```bash
+sudo bash scripts/register-alertas-cron.sh /var/www/inventario www-data
 ```
 
-Alternativas: NSSM + `schedule:work`, cron en Linux, o `docker-compose.scheduler.yml`. Paso a paso completo en el README.
+Detalle: [despliegue-ubuntu.md](despliegue-ubuntu.md). Docker opcional: `docker-compose.scheduler.yml`. En Windows local (solo desarrollo): `scripts/register-alertas-scheduler.ps1`.
 
 ## Dedupe
 
