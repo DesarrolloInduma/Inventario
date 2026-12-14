@@ -116,7 +116,17 @@
                 </tbody>
             </table>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3.5 text-sm text-slate-500"><div>{{ $hardware->links() }}</div><div class="text-xs text-slate-400">Marque equipos de esta página para imprimir etiquetas QR@if(auth()->user()->esAdmin()) o eliminarlos permanentemente@endif.@if(auth()->user()->esAdmin()) Fecha de entrega = día del préstamo al usuario.@endif</div></div>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3.5 text-sm text-slate-500">
+            <div>{{ $hardware->links() }}</div>
+            <div class="text-xs text-slate-400">
+                Marque equipos de esta página para imprimir etiquetas QR
+                @if(auth()->user()->esAdmin())
+                    o eliminarlos permanentemente. Fecha de entrega = día del préstamo al usuario.
+                @else
+                    .
+                @endif
+            </div>
+        </div>
     </form>
 </div>
 @endsection
