@@ -43,6 +43,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/hardware', [HardwareController::class, 'index'])->name('hardware.index');
     Route::get('/hardware/etiquetas', [HardwareController::class, 'etiquetas'])->name('hardware.etiquetas');
+    Route::delete('/hardware/permanente', [HardwareController::class, 'forceDestroyBulk'])
+        ->name('hardware.force-destroy-bulk')
+        ->middleware('admin');
     Route::get('/hardware/crear', [HardwareController::class, 'create'])->name('hardware.create');
     Route::post('/hardware', [HardwareController::class, 'store'])->name('hardware.store');
     Route::get('/impresoras', [HardwareController::class, 'impresoras'])->name('impresoras.index');

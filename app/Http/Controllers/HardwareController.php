@@ -329,43 +329,99 @@ class HardwareController extends Controller
                 ->withInput();
         }
 
-        $motivo = trim((string) ($data['motivo'] ?? ''));
-        $detalle = 'eliminación permanente de '.$hardware->Hw_Serial
-            .($motivo !== '' ? ': '.$motivo : '');
-
-        DB::transaction(function () use ($hardware, $detalle, $request) {
-            app(HardwareBitacora::class)->registrarEvento($hardware, $detalle, $request->user());
-
-            foreach ($hardware->actas as $acta) {
-                $filePath = storage_path("app/public/{$acta->archivo_path}");
-                if (is_file($filePath)) {
-                    @unlink($filePath);
-                }
-                $legacyPath = storage_path("app/{$acta->archivo_path}");
-                if (is_file($legacyPath)) {
-                    @unlink($legacyPath);
-                }
-            }
-
-            foreach ($hardware->mantenimientos as $mantenimiento) {
-                foreach ($mantenimiento->fotos ?? [] as $foto) {
-                    $foto->delete();
-                }
-                $mantenimiento->delete();
-            }
-
-            if (Schema::hasTable('alerta_notificaciones')) {
-                DB::table('alerta_notificaciones')
-                    ->where('activo_serial', $hardware->Hw_Serial)
-                    ->delete();
-            }
-
-            $hardware->delete();
+        DB::transaction(function () use ($hardware, $request, $data) {
+            $this->eliminarHardwarePermanente(
+                $hardware,
+                $request->user(),
+                trim((string) ($data['motivo'] ?? ''))
+            );
         });
 
         return redirect()
             ->route('hardware.index')
             ->with('ok', "Equipo {$serial} eliminado permanentemente.");
+    }
+
+    public function forceDestroyBulk(Request $request)
+    {
+        if (! auth()->user()->esAdmin()) {
+            abort(403, 'Solo un administrador puede eliminar equipos de forma permanente.');
+        }
+
+        $data = $request->validate([
+            'seriales' => ['required', 'array', 'min:1'],
+            'seriales.*' => ['required', 'string', 'max:50'],
+            'confirm' => ['required', 'string'],
+            'motivo' => ['nullable', 'string', 'max:300'],
+        ]);
+
+        if (mb_strtoupper(trim($data['confirm'])) !== 'ELIMINAR') {
+            return back()
+                ->withErrors(['confirm' => 'Escriba ELIMINAR para confirmar el borrado permanente de los equipos seleccionados.'])
+                ->withInput();
+        }
+
+        $seriales = collect($data['seriales'])
+            ->map(fn ($s) => trim((string) $s))
+            ->filter()
+            ->unique()
+            ->values();
+
+        $equipos = Hardware::with(['actas', 'mantenimientos.fotos'])
+            ->whereIn('Hw_Serial', $seriales)
+            ->get();
+
+        if ($equipos->isEmpty()) {
+            return back()->with('error', 'No se encontraron los equipos seleccionados.');
+        }
+
+        $motivo = trim((string) ($data['motivo'] ?? ''));
+        $borrados = 0;
+
+        DB::transaction(function () use ($equipos, $request, $motivo, &$borrados) {
+            foreach ($equipos as $hardware) {
+                $this->eliminarHardwarePermanente($hardware, $request->user(), $motivo);
+                $borrados++;
+            }
+        });
+
+        return back()->with('ok', "{$borrados} equipo(s) eliminado(s) permanentemente.");
+    }
+
+    private function eliminarHardwarePermanente(Hardware $hardware, $actor, string $motivo = ''): void
+    {
+        $hardware->loadMissing(['actas', 'mantenimientos.fotos']);
+
+        $detalle = 'eliminación permanente de '.$hardware->Hw_Serial
+            .($motivo !== '' ? ': '.$motivo : '');
+
+        app(HardwareBitacora::class)->registrarEvento($hardware, $detalle, $actor);
+
+        foreach ($hardware->actas as $acta) {
+            $filePath = storage_path("app/public/{$acta->archivo_path}");
+            if (is_file($filePath)) {
+                @unlink($filePath);
+            }
+            $legacyPath = storage_path("app/{$acta->archivo_path}");
+            if (is_file($legacyPath)) {
+                @unlink($legacyPath);
+            }
+        }
+
+        foreach ($hardware->mantenimientos as $mantenimiento) {
+            foreach ($mantenimiento->fotos ?? [] as $foto) {
+                $foto->delete();
+            }
+            $mantenimiento->delete();
+        }
+
+        if (Schema::hasTable('alerta_notificaciones')) {
+            DB::table('alerta_notificaciones')
+                ->where('activo_serial', $hardware->Hw_Serial)
+                ->delete();
+        }
+
+        $hardware->delete();
     }
 
     public function restore(Request $request, string $serial)

@@ -10,7 +10,25 @@
 @section('page_title', $tituloModulo)
 
 @section('content')
-<div x-data="{ q: '', seleccion: 0 }" x-effect="$refs.rows && $refs.rows.querySelectorAll('tr[data-row]').forEach(row => row.hidden = !!q && !row.textContent.toLowerCase().includes(q.toLowerCase()))">
+<div x-data="{
+        q: '',
+        seleccion: 0,
+        mostrarBorrado: {{ $errors->has('confirm') ? 'true' : 'false' }},
+        abrirBorradoMasivo() {
+            if (this.seleccion < 1) return;
+            const box = document.getElementById('bulk-delete-seriales');
+            if (!box) return;
+            box.innerHTML = '';
+            document.querySelectorAll('[data-etiqueta]:checked').forEach((c) => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'seriales[]';
+                input.value = c.value;
+                box.appendChild(input);
+            });
+            this.mostrarBorrado = true;
+        }
+     }" x-effect="$refs.rows && $refs.rows.querySelectorAll('tr[data-row]').forEach(row => row.hidden = !!q && !row.textContent.toLowerCase().includes(q.toLowerCase()))">
     <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
             <div class="flex items-center gap-3"><span class="grid size-11 place-items-center rounded-2xl bg-brand-600 text-white shadow-lg shadow-brand-600/25"><i class="bi {{ $iconosModulo[$modulo] }} text-xl"></i></span><div><h2 class="text-2xl font-extrabold tracking-tight text-slate-900">{{ $tituloModulo }}</h2><p class="text-sm text-slate-500">Consulta y administra {{ in_array($modulo, ['computadores'], true) ? 'los ' : 'las ' }}{{ strtolower($tituloModulo) }} registrados.</p></div></div>
@@ -28,7 +46,46 @@
         <form method="GET" class="relative min-w-[240px] flex-1 sm:max-w-md"><i class="bi bi-database-search pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"></i><input type="search" name="q" value="{{ $q }}" placeholder="Buscar serial, nombre, área o correo..." class="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-4 text-sm outline-none transition focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-500/10"></form>
         <span class="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700">{{ $hardware->total() }} equipo(s)</span>
         <button type="button" @click="if (seleccion > 0) $refs.etiquetas.requestSubmit()" :disabled="seleccion === 0" class="ml-auto inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"><i class="bi bi-qr-code"></i>Imprimir etiquetas (<span x-text="seleccion">0</span>)</button>
+        @if(auth()->user()->esAdmin())
+            <button type="button"
+                    @click="abrirBorradoMasivo()"
+                    :disabled="seleccion === 0"
+                    class="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-40">
+                <i class="bi bi-trash3"></i>Eliminar (<span x-text="seleccion">0</span>)
+            </button>
+        @endif
     </div>
+
+    @if(auth()->user()->esAdmin())
+        <form id="form-bulk-delete" method="POST" action="{{ route('hardware.force-destroy-bulk') }}"
+              data-confirm="Se borrarán de forma permanente los equipos seleccionados. No se puede deshacer."
+              class="mb-4 flex flex-wrap items-end gap-3 rounded-2xl border border-red-200 bg-red-50 p-4"
+              x-ref="bulkDelete"
+              x-show="mostrarBorrado"
+              x-cloak>
+            @csrf @method('DELETE')
+            <div id="bulk-delete-seriales"></div>
+            <div class="min-w-[12rem] flex-1">
+                <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-red-800">Escriba ELIMINAR</label>
+                <input type="text" name="confirm" required maxlength="20" placeholder="ELIMINAR"
+                       class="h-10 w-full rounded-xl border border-red-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-red-400 focus:ring-4 focus:ring-red-500/10">
+                @error('confirm')
+                    <p class="mt-1 text-xs text-red-700">{{ $message }}</p>
+                @enderror
+            </div>
+            <div class="min-w-[12rem] flex-1">
+                <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-red-800">Motivo (opc.)</label>
+                <input type="text" name="motivo" maxlength="300" placeholder="Motivo del borrado"
+                       class="h-10 w-full rounded-xl border border-red-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-red-400 focus:ring-4 focus:ring-red-500/10">
+            </div>
+            <button type="submit" class="inline-flex h-10 items-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-bold text-white hover:bg-red-500">
+                <i class="bi bi-trash3"></i>Confirmar borrado
+            </button>
+            <button type="button" @click="mostrarBorrado = false" class="inline-flex h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+                Cancelar
+            </button>
+        </form>
+    @endif
 
     <form id="form-etiquetas" x-ref="etiquetas" method="GET" action="{{ route('hardware.etiquetas') }}" class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card">
         <div class="max-h-[min(62vh,620px)] overflow-auto">
@@ -59,7 +116,7 @@
                 </tbody>
             </table>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3.5 text-sm text-slate-500"><div>{{ $hardware->links() }}</div><div class="text-xs text-slate-400">Marque equipos de esta página e imprima varias etiquetas QR en una sola hoja.@if(auth()->user()->esAdmin()) Fecha de entrega = día del préstamo al usuario.@endif</div></div>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3.5 text-sm text-slate-500"><div>{{ $hardware->links() }}</div><div class="text-xs text-slate-400">Marque equipos de esta página para imprimir etiquetas QR@if(auth()->user()->esAdmin()) o eliminarlos permanentemente@endif.@if(auth()->user()->esAdmin()) Fecha de entrega = día del préstamo al usuario.@endif</div></div>
     </form>
 </div>
 @endsection
