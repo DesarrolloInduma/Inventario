@@ -60,6 +60,31 @@
                 </form>
             @endif
         </div>
+        @if(auth()->user()->esAdmin())
+            <form method="POST" action="{{ route('hardware.force-destroy', $hardware->Hw_Serial) }}"
+                  data-confirm="Esto BORRARÁ de forma permanente el equipo {{ $hardware->Hw_Serial }} y sus actas, mantenimientos y observaciones. No se puede deshacer."
+                  class="mt-3 flex flex-wrap items-end gap-2 rounded-2xl border border-red-400/30 bg-red-950/20 p-3">
+                @csrf @method('DELETE')
+                <div class="min-w-[10rem] flex-1">
+                    <label class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-red-100/80">Confirmar serial</label>
+                    <input type="text" name="confirm_serial" required maxlength="50" value="{{ old('confirm_serial') }}"
+                           placeholder="Escriba {{ $hardware->Hw_Serial }}"
+                           class="w-full rounded-xl border-0 bg-white/10 px-3 py-2 text-xs text-white placeholder:text-white/40 ring-1 ring-red-400/40">
+                    @error('confirm_serial')
+                        <p class="mt-1 text-xs text-red-200">{{ $message }}</p>
+                    @enderror
+                </div>
+                <div class="min-w-[10rem] flex-1">
+                    <label class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-red-100/80">Motivo (opc.)</label>
+                    <input type="text" name="motivo" maxlength="300" value="{{ old('motivo') }}"
+                           placeholder="Motivo del borrado"
+                           class="w-full rounded-xl border-0 bg-white/10 px-3 py-2 text-xs text-white placeholder:text-white/40 ring-1 ring-red-400/40">
+                </div>
+                <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow transition hover:bg-red-500 active:scale-[.98]">
+                    <i class="bi bi-trash3"></i> Eliminar definitivamente
+                </button>
+            </form>
+        @endif
     </div>
 </div>
 

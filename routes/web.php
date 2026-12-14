@@ -58,6 +58,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/hardware/{serial}/editar', [HardwareController::class, 'edit'])->name('hardware.edit');
     Route::put('/hardware/{serial}', [HardwareController::class, 'update'])->name('hardware.update');
     Route::delete('/hardware/{serial}', [HardwareController::class, 'destroy'])->name('hardware.destroy');
+    Route::delete('/hardware/{serial}/permanente', [HardwareController::class, 'forceDestroy'])
+        ->name('hardware.force-destroy')
+        ->middleware('admin');
     Route::patch('/hardware/{serial}/reactivar', [HardwareController::class, 'restore'])->name('hardware.restore');
     Route::post('/hardware/{serial}/observaciones', [HardwareController::class, 'storeObservation'])->name('hardware.observations.store');
     Route::delete('/hardware/{serial}/observaciones/{id}', [HardwareController::class, 'destroyObservation'])->name('hardware.observations.destroy');

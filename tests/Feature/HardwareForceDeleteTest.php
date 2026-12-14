@@ -1,0 +1,171 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AlertaNotificacion;
+use App\Models\Hardware;
+use App\Models\Leasing;
+use App\Models\Marca;
+use App\Models\Modelo;
+use App\Models\Mantenimiento;
+use App\Models\Observaciones;
+use App\Models\Propietario;
+use App\Models\Proveedor;
+use App\Models\Tipo;
+use App\Models\Ubicacion;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class HardwareForceDeleteTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_consulta_cannot_force_delete(): void
+    {
+        $consulta = User::factory()->create(['role' => 'consulta', 'email' => 'c@induma.com.co']);
+        $hw = $this->seedHardware('DEL-403');
+
+        $this->actingAs($consulta)
+            ->delete(route('hardware.force-destroy', $hw->Hw_Serial), [
+                'confirm_serial' => $hw->Hw_Serial,
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('Hardware', ['Hw_Serial' => 'DEL-403']);
+    }
+
+    public function test_wrong_serial_confirmation_does_not_delete(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'email' => 'a@induma.com.co']);
+        $hw = $this->seedHardware('DEL-WRONG');
+
+        $this->actingAs($admin)
+            ->from(route('hardware.show', $hw->Hw_Serial))
+            ->delete(route('hardware.force-destroy', $hw->Hw_Serial), [
+                'confirm_serial' => 'OTRO-SERIAL',
+                'motivo' => 'Prueba',
+            ])
+            ->assertRedirect(route('hardware.show', $hw->Hw_Serial))
+            ->assertSessionHasErrors('confirm_serial');
+
+        $this->assertDatabaseHas('Hardware', ['Hw_Serial' => 'DEL-WRONG']);
+    }
+
+    public function test_admin_can_force_delete_hardware_and_related_rows(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'email' => 'a@induma.com.co']);
+        $hw = $this->seedHardware('DEL-OK');
+
+        Observaciones::create([
+            'Hw_Serial' => $hw->Hw_Serial,
+            'Observacion_Detalle' => 'Nota a borrar',
+            'Observacion_Fecha' => now()->toDateString(),
+        ]);
+
+        Mantenimiento::create([
+            'Hw_Serial' => $hw->Hw_Serial,
+            'tipo' => 'correctivo',
+            'estado' => 'programado',
+            'fecha_programada' => now()->addDays(5)->toDateString(),
+            'mantenimiento_fecha' => now()->toDateString(),
+        ]);
+
+        AlertaNotificacion::create([
+            'dedupe_key' => hash('sha256', 'del-ok'),
+            'tipo' => 'sin_responsable',
+            'activo_serial' => $hw->Hw_Serial,
+            'umbral' => '30',
+            'destinatario' => 'practicante.infra@induma.com.co',
+            'canal' => 'email',
+            'estado' => 'enviado',
+            'intentos' => 1,
+            'notificado_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->delete(route('hardware.force-destroy', $hw->Hw_Serial), [
+                'confirm_serial' => 'DEL-OK',
+                'motivo' => 'Equipo desactualizado',
+            ])
+            ->assertRedirect(route('hardware.index'));
+
+        $this->assertDatabaseMissing('Hardware', ['Hw_Serial' => 'DEL-OK']);
+        $this->assertDatabaseMissing('Observaciones', ['Hw_Serial' => 'DEL-OK']);
+        $this->assertDatabaseMissing('Mantenimiento', ['Hw_Serial' => 'DEL-OK']);
+        $this->assertDatabaseMissing('alerta_notificaciones', ['activo_serial' => 'DEL-OK']);
+        $this->assertDatabaseHas('Auditoria', [
+            'Hw_Nombre' => 'Equipo borrar',
+        ]);
+        $this->assertTrue(
+            \App\Models\Auditoria::query()
+                ->where('Observaciones', 'like', '%eliminación permanente%')
+                ->where('Observaciones', 'like', '%DEL-OK%')
+                ->exists()
+        );
+    }
+
+    public function test_baja_soft_delete_still_works(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'email' => 'a@induma.com.co']);
+        $hw = $this->seedHardware('DEL-BAJA');
+
+        $this->actingAs($admin)
+            ->delete(route('hardware.destroy', $hw->Hw_Serial), ['motivo' => 'Fin ciclo'])
+            ->assertRedirect(route('hardware.index'));
+
+        $this->assertDatabaseHas('Hardware', [
+            'Hw_Serial' => 'DEL-BAJA',
+            'Activo' => false,
+        ]);
+    }
+
+    public function test_show_page_has_force_delete_controls_for_admin_only(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'email' => 'a@induma.com.co']);
+        $consulta = User::factory()->create(['role' => 'consulta', 'email' => 'c@induma.com.co']);
+        $hw = $this->seedHardware('DEL-UI');
+
+        $this->actingAs($admin)
+            ->get(route('hardware.show', $hw->Hw_Serial))
+            ->assertOk()
+            ->assertSee('Eliminar definitivamente', false)
+            ->assertSee('confirm_serial', false);
+
+        $this->actingAs($consulta)
+            ->get(route('hardware.show', $hw->Hw_Serial))
+            ->assertOk()
+            ->assertDontSee('Eliminar definitivamente', false);
+    }
+
+    private function seedHardware(string $serial): Hardware
+    {
+        $tipo = Tipo::create(['Nombre' => 'Portátil']);
+        $marca = Marca::create(['Nombre' => 'Dell']);
+        $modelo = Modelo::create(['Nombre' => 'Latitude', 'MarcaID' => $marca->MarcaID]);
+        $propietario = Propietario::create(['Nombre' => 'INDUMA']);
+        $proveedor = Proveedor::create(['ProveedorID' => 'PROV-'.$serial, 'Nombre' => 'Prov']);
+        $leasing = Leasing::create([
+            'Entidad' => 'Leasing',
+            'Contrato' => 'C-'.$serial,
+            'FechaInicio' => now()->toDateString(),
+            'FechaVencimiento' => now()->addYear()->toDateString(),
+        ]);
+        $ubicacion = Ubicacion::create(['UbicacionNombre' => 'Sede '.$serial]);
+        $proc = \App\Models\Procesador::create(['Nombre' => 'i5 '.$serial]);
+
+        return Hardware::create([
+            'Hw_Serial' => $serial,
+            'Hw_Nombre' => 'Equipo borrar',
+            'ProcesadorID' => $proc->ProcesadorID,
+            'TipoID' => $tipo->TipoID,
+            'ModeloID' => $modelo->ModeloID,
+            'PropietarioID' => $propietario->PropietarioID,
+            'ProveedorID' => $proveedor->ProveedorID,
+            'LeasingID' => $leasing->LeasingID,
+            'UbicacionId' => $ubicacion->UbicacionId,
+            'Hw_Estado' => 'Bueno',
+            'Activo' => true,
+        ]);
+    }
+}
