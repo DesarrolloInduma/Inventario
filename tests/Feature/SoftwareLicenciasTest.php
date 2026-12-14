@@ -258,6 +258,37 @@ class SoftwareLicenciasTest extends TestCase
         $raw = DB::table('software_licencias')->where('software_id', $id)->value('clave');
         $this->assertNotNull($raw);
         $this->assertSame('LEGACY-PLAIN', Crypt::decryptString($raw));
+        $this->assertNull(DB::table('Software_Licenciado')->where('Software_Id', $id)->value('Software_Clave'));
+    }
+
+    public function test_migracion_limpia_claves_planas_restantes(): void
+    {
+        $tipo = Tipo_Software::create(['Soft_Tipo_Nombre' => 'Util']);
+        $id = DB::table('Software_Licenciado')->insertGetId([
+            'Soft_Tipo_Id' => $tipo->Soft_Tipo_Id,
+            'Software_Nombre' => 'Con clave plana residual',
+            'Software_Clave' => 'PLAIN-LEFT-OVER',
+            'Software_Cantidad' => 1,
+            'Software_Version' => '1',
+            'Software_Tip_Licenciamiento' => 'OEM',
+        ]);
+
+        // Simula producto ya backfilleado pero con columna histórica aún llena.
+        DB::table('software_licencias')->insert([
+            'software_id' => $id,
+            'clave' => Crypt::encryptString('PLAIN-LEFT-OVER'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $migration = require database_path('migrations/2026_12_14_000310_clear_plaintext_software_clave.php');
+        $migration->up();
+
+        $this->assertNull(DB::table('Software_Licenciado')->where('Software_Id', $id)->value('Software_Clave'));
+        $this->assertSame(
+            'PLAIN-LEFT-OVER',
+            Crypt::decryptString(DB::table('software_licencias')->where('software_id', $id)->value('clave'))
+        );
     }
 
     public function test_dashboard_muestra_metricas_de_licencias(): void

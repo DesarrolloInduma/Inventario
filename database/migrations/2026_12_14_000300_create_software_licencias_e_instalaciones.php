@@ -99,6 +99,13 @@ return new class extends Migration
                 'updated_at' => now(),
             ]);
 
+            // No dejar claves en texto plano en la columna histórica.
+            if (Schema::hasColumn('Software_Licenciado', 'Software_Clave')) {
+                DB::table('Software_Licenciado')
+                    ->where('Software_Id', $row->Software_Id)
+                    ->update(['Software_Clave' => null]);
+            }
+
             if (Schema::hasTable('Hard_Soft')) {
                 $asignaciones = DB::table('Hard_Soft')
                     ->where('Software_Id', $row->Software_Id)
