@@ -177,6 +177,24 @@
             <div class="h-full rounded-full bg-gradient-to-r from-[#b3072d] to-cyan-600 transition-all duration-700" style="width: {{ $pct }}%"></div>
         </div>
         <p class="mt-2 text-xs text-slate-400">{{ $pct }}% de la capacidad comprada en uso</p>
+        <dl class="mt-4 grid grid-cols-2 gap-2 text-xs">
+            <div class="rounded-xl bg-amber-50 px-3 py-2">
+                <dt class="font-medium text-amber-700">Por vencer</dt>
+                <dd class="text-lg font-extrabold text-amber-900">{{ number_format($licenciasResumen['por_vencer'] ?? 0) }}</dd>
+            </div>
+            <div class="rounded-xl bg-red-50 px-3 py-2">
+                <dt class="font-medium text-red-700">Vencidas</dt>
+                <dd class="text-lg font-extrabold text-red-900">{{ number_format($licenciasResumen['vencidas'] ?? 0) }}</dd>
+            </div>
+            <div class="rounded-xl bg-violet-50 px-3 py-2">
+                <dt class="font-medium text-violet-700">Excesos</dt>
+                <dd class="text-lg font-extrabold text-violet-900">{{ number_format($licenciasResumen['excesos'] ?? 0) }}</dd>
+            </div>
+            <div class="rounded-xl bg-slate-50 px-3 py-2">
+                <dt class="font-medium text-slate-600">Sin asignar</dt>
+                <dd class="text-lg font-extrabold text-slate-800">{{ number_format($licenciasResumen['sin_asignar'] ?? 0) }}</dd>
+            </div>
+        </dl>
         <a href="{{ route('softlic.index') }}" class="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#b3072d] transition hover:text-[#7f0624]">
             Gestionar licencias <i class="bi bi-arrow-right text-xs"></i>
         </a>

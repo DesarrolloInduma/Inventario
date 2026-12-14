@@ -15,8 +15,8 @@
         <header class="flex items-center gap-3 border-b border-slate-100 px-6 py-4">
             <span class="grid size-9 place-items-center rounded-xl bg-emerald-50 text-emerald-600"><i class="bi bi-key"></i></span>
             <div>
-                <h3 class="text-sm font-bold text-slate-700">Datos de la licencia</h3>
-                <p class="text-xs text-slate-400">Producto y condiciones de licenciamiento</p>
+                <h3 class="text-sm font-bold text-slate-700">Datos del producto</h3>
+                <p class="text-xs text-slate-400">La clave y el vencimiento se registran después, en cada licencia del detalle</p>
             </div>
         </header>
         <div class="grid gap-4 p-6 sm:grid-cols-2">
@@ -39,16 +39,11 @@
                 @error('Software_Nombre')<span class="mt-1 flex items-center gap-1 text-xs font-medium text-red-600"><i class="bi bi-exclamation-circle"></i>{{ $message }}</span>@enderror
             </label>
 
-            <label class="block">
-                <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Clave de licencia</span>
-                <input type="text" name="Software_Clave" maxlength="50" value="{{ old('Software_Clave', $software->Software_Clave) }}"
-                       class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono text-sm outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10 @error('Software_Clave') border-red-300 @enderror">
-            </label>
-            <label class="block">
-                <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Cantidad de licencias</span>
+            <label class="block sm:col-span-2">
+                <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Cantidad referencia (catálogo)</span>
                 <input type="number" min="0" name="Software_Cantidad" value="{{ old('Software_Cantidad', $software->Software_Cantidad) }}"
                        class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10 @error('Software_Cantidad') border-red-300 @enderror">
-                <span class="mt-1 block text-[11px] text-slate-400">Deja vacío si no tiene límite.</span>
+                <span class="mt-1 block text-[11px] text-slate-400">Orientativo. Las claves y puestos reales se gestionan en cada licencia del detalle.</span>
             </label>
             <label class="block">
                 <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Versión</span>

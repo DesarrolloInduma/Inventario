@@ -8,6 +8,7 @@ use App\Services\Alertas\AlertTypeProvider;
 use App\Services\Alertas\AsignacionAlertProvider;
 use App\Services\Alertas\GarantiaAlertProvider;
 use App\Services\Alertas\LeasingAlertProvider;
+use App\Services\Alertas\LicenciaAlertProvider;
 use App\Services\Alertas\MantenimientoAlertProvider;
 use App\Services\Alertas\RenovacionAlertProvider;
 use App\Support\IndumaEmail;
@@ -34,6 +35,7 @@ class AlertasInventario
             new LeasingAlertProvider,
             new RenovacionAlertProvider,
             new GarantiaAlertProvider,
+            new LicenciaAlertProvider,
         ];
     }
 
@@ -153,6 +155,7 @@ class AlertasInventario
                 'mantenimiento' => $items->filter(fn ($item) => str_starts_with((string) ($item['tipo'] ?? ''), 'mantenimiento_'))->count(),
                 'leasing' => $items->whereIn('tipo', ['leasing_vencido', 'leasing_proximo', 'renovacion_vencida', 'renovacion_proxima'])->count(),
                 'garantia' => $items->whereIn('tipo', ['garantia_vencida', 'garantia_proxima'])->count(),
+                'licencia' => $items->filter(fn ($item) => str_starts_with((string) ($item['tipo'] ?? ''), 'licencia_'))->count(),
                 'sin_responsable' => $items->where('tipo', 'sin_responsable')->count(),
                 'sin_ubicacion' => $items->where('tipo', 'sin_ubicacion')->count(),
             ],
@@ -259,7 +262,7 @@ class AlertasInventario
                     (string) $item['serial'],
                     $umbral,
                     $email,
-                    $item['mantenimiento_id'] ?? null,
+                    $item['licencia_id'] ?? $item['mantenimiento_id'] ?? null,
                 );
                 $existing = AlertaNotificacion::query()->where('dedupe_key', $key)->first();
 

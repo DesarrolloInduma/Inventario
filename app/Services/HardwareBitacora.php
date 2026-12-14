@@ -85,14 +85,17 @@ class HardwareBitacora
         $who = $actor?->email ?? auth()->user()?->email ?? 'sistema';
         $hardware->loadMissing(['tipo', 'monitor', 'usuarioInv']);
 
+        $serial = $hardware->Hw_Serial;
+        $serialValido = $serial && Hardware::query()->whereKey($serial)->exists();
+
         return Auditoria::create([
             'FechaAuditoria' => now(),
             'Observaciones' => Str::limit('[BITÁCORA] '.$detalle.' por '.$who, 300, ''),
             'UsuarioInvArea' => Str::limit((string) ($hardware->usuarioInv->UsuarioInvArea ?? 'Sin área'), 50, ''),
             'Hw_Nombre' => Str::limit((string) $hardware->Hw_Nombre, 50, ''),
             'UsuarioInvNombre' => Str::limit((string) ($hardware->usuarioInv->UsuarioInvNombre ?? 'Sin asignar'), 50, ''),
-            'Hw_Serial' => $hardware->Hw_Serial,
-            'TipoHardware' => Str::limit((string) ($hardware->tipo->Nombre ?? 'Sin tipo'), 50, ''),
+            'Hw_Serial' => $serialValido ? $serial : null,
+            'TipoHardware' => Str::limit((string) ($hardware->tipo->Nombre ?? 'Software'), 50, ''),
             'MonitorID' => Str::limit((string) ($hardware->MonitorID ?? 'Sin monitor'), 50, ''),
             'Monitor_Modelo' => Str::limit((string) ($hardware->monitor->Monitor_Modelo ?? 'Sin modelo'), 20, ''),
             'SistemaOperativo' => 'Bitácora',

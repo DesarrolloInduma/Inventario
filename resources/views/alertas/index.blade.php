@@ -70,7 +70,7 @@
     </div>
 @endif
 
-<div class="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+<div class="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-7">
     @php
         $cards = [
             ['Todas', $resumen['total'], null, 'bi-bell', 'bg-slate-50 text-slate-600'],
@@ -78,6 +78,7 @@
             ['Mantenimiento', $resumen['por_tipo']['mantenimiento'], 'mantenimiento', 'bi-tools', 'bg-orange-50 text-orange-600'],
             ['Leasing / renov.', $resumen['por_tipo']['leasing'], 'leasing', 'bi-file-earmark-text', 'bg-cyan-50 text-cyan-700'],
             ['Garantías', $resumen['por_tipo']['garantia'], 'garantia', 'bi-shield-check', 'bg-emerald-50 text-emerald-700'],
+            ['Licencias', $resumen['por_tipo']['licencia'] ?? 0, 'licencia', 'bi-key', 'bg-violet-50 text-violet-700'],
             ['Sin resp. / ubic.', $resumen['por_tipo']['sin_responsable'] + $resumen['por_tipo']['sin_ubicacion'], 'asignacion', 'bi-geo-alt', 'bg-amber-50 text-amber-700'],
         ];
     @endphp

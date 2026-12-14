@@ -103,7 +103,7 @@ class HardwareController extends Controller
             'ubicaciones' => Ubicacion::paraSeleccion(),
             'seguros' => Seguro::orderBy('SeguroID')->get(),
             'dispositivos' => Dispositivo::orderBy('Dispositivos_Nombre')->get(),
-            'softwareLicenciado' => Software_Licenciado::orderBy('Software_Clave')->get(),
+            'softwareLicenciado' => Software_Licenciado::orderBy('Software_Nombre')->get(),
             'softwareNoLicenciado' => Software_NoLicenciado::orderBy('Softwarenl_Nombre')->get(),
         ]);
     }
@@ -221,7 +221,7 @@ class HardwareController extends Controller
             'ubicaciones' => Ubicacion::paraSeleccion(),
             'seguros' => Seguro::orderBy('SeguroID')->get(),
             'dispositivos' => Dispositivo::orderBy('Dispositivos_Nombre')->get(),
-            'softwareLicenciado' => Software_Licenciado::orderBy('Software_Clave')->get(),
+            'softwareLicenciado' => Software_Licenciado::orderBy('Software_Nombre')->get(),
             'softwareNoLicenciado' => Software_NoLicenciado::orderBy('Softwarenl_Nombre')->get(),
         ]);
     }

@@ -6,6 +6,8 @@ use App\Models\Hardware;
 use App\Models\Hard_Soft;
 use App\Models\Mantenimiento;
 use App\Models\Software_Licenciado;
+use App\Models\SoftwareInstalacion;
+use App\Models\SoftwareLicencia;
 use App\Support\SqlServer;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -114,6 +116,13 @@ class DashboardInteligencia
             ->selectRaw('COALESCE(SUM('.SqlServer::qi('Software_Cantidad').'), 0) as compradas')
             ->first();
 
+        $estadoSvc = app(SoftwareLicenciaEstado::class);
+        $licenciasVigencia = SoftwareLicencia::query()->with('instalaciones')->get();
+        $porVencer = $licenciasVigencia->filter(fn (SoftwareLicencia $l) => $estadoSvc->estado($l, $hoy) === 'por_vencer')->count();
+        $vencidas = $licenciasVigencia->filter(fn (SoftwareLicencia $l) => $estadoSvc->estado($l, $hoy) === 'vencida')->count();
+        $excesos = $licenciasVigencia->filter(fn (SoftwareLicencia $l) => $l->enExceso())->count();
+        $sinAsignar = $licenciasVigencia->filter(fn (SoftwareLicencia $l) => $l->sinInstalaciones())->count();
+
         return [
             'metricas' => [
                 'total' => $totalHardware,
@@ -162,8 +171,12 @@ class DashboardInteligencia
                 'data' => collect([$mantAlDia, $mantPendientes]),
             ],
             'licenciasResumen' => [
-                'asignadas' => Hard_Soft::count(),
+                'asignadas' => max(Hard_Soft::count(), SoftwareInstalacion::count()),
                 'compradas' => (int) ($licencias->compradas ?? 0),
+                'por_vencer' => $porVencer,
+                'vencidas' => $vencidas,
+                'excesos' => $excesos,
+                'sin_asignar' => $sinAsignar,
             ],
             'recientes' => Hardware::with(['tipo', 'modelo.marca', 'usuarioInv'])
                 ->orderByDesc('Hw_FechaEntrega')

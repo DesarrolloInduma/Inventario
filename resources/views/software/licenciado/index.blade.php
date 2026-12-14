@@ -15,6 +15,9 @@
         </div>
         <form method="GET" class="relative flex-1 sm:max-w-xs">
             <i class="bi bi-search pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"></i>
+            @if($filtro !== '')
+                <input type="hidden" name="filtro" value="{{ $filtro }}">
+            @endif
             <input type="text" name="q" value="{{ $q }}" placeholder="Buscar en toda la BD... ⏎"
                    class="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-4 text-sm shadow-card outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10">
         </form>
@@ -24,12 +27,32 @@
         <span class="ml-auto rounded-full bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700">{{ $software->total() }} producto(s)</span>
     </div>
 
+    <div class="mb-4 flex flex-wrap gap-2">
+        @php
+            $chips = [
+                '' => 'Todos',
+                'vigente' => 'Vigente',
+                'por_vencer' => 'Por vencer',
+                'vencida' => 'Vencida',
+                'exceso' => 'Exceso puestos',
+                'sin_asignar' => 'Sin asignar',
+            ];
+        @endphp
+        @foreach($chips as $key => $label)
+            <a href="{{ route('softlic.index', array_filter(['q' => $q ?: null, 'filtro' => $key ?: null])) }}"
+               class="rounded-full px-3 py-1.5 text-xs font-bold transition
+               {{ ($filtro ?: '') === $key ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                {{ $label }}
+            </a>
+        @endforeach
+    </div>
+
     <div class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card">
         <div class="overflow-x-auto">
             <table class="w-full min-w-[760px] text-left text-sm">
                 <thead>
                     <tr class="border-b border-slate-100 bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-400">
-                        @foreach(['ID', 'Nombre', 'Clave', 'Tipo', 'Versión', 'Licenciamiento', 'Uso'] as $h)
+                        @foreach(['ID', 'Nombre', 'Tipo', 'Versión', 'Licencias', 'Estado', 'Uso'] as $h)
                             <th class="cursor-pointer select-none px-5 py-3.5 font-semibold transition hover:text-brand-600" data-sort onclick="tableSort(this)">
                                 {{ $h }} <i class="bi bi-arrow-down-up ml-0.5 text-[9px] opacity-40"></i>
                             </th>
@@ -39,21 +62,43 @@
                 </thead>
                 <tbody x-ref="rows" class="divide-y divide-slate-50">
                     @forelse($software as $sw)
-                        @php($asignadas = $sw->hardwares->count())
-                        @php($agotada = $sw->Software_Cantidad !== null && $asignadas >= $sw->Software_Cantidad)
+                        @php
+                            $instalaciones = $sw->instalaciones->count();
+                            $licCount = $sw->licencias->count();
+                            $estadosLic = $sw->licencias->map(fn ($l) => $estados->estado($l));
+                            $prio = match (true) {
+                                $estadosLic->contains('vencida') => 'vencida',
+                                $sw->licencias->contains(fn ($l) => $l->enExceso()) => 'exceso',
+                                $estadosLic->contains('por_vencer') => 'por_vencer',
+                                $estadosLic->contains('vigente') => 'vigente',
+                                $estadosLic->contains('perpetua') => 'perpetua',
+                                default => 'sin_licencia',
+                            };
+                            $badge = match ($prio) {
+                                'vencida' => 'bg-red-50 text-red-700',
+                                'exceso' => 'bg-red-50 text-red-700',
+                                'por_vencer' => 'bg-amber-50 text-amber-800',
+                                'vigente' => 'bg-emerald-50 text-emerald-700',
+                                'perpetua' => 'bg-slate-100 text-slate-600',
+                                default => 'bg-slate-50 text-slate-400',
+                            };
+                            $labelEstado = match ($prio) {
+                                'exceso' => 'Exceso',
+                                'sin_licencia' => 'Sin licencia',
+                                default => $estados->etiqueta($prio),
+                            };
+                        @endphp
                         <tr data-row class="group transition hover:bg-brand-50/40">
                             <td class="px-5 py-3.5 font-mono text-xs font-bold text-slate-400">#{{ $sw->Software_Id }}</td>
                             <td class="px-5 py-3.5 font-semibold text-slate-700">{{ $sw->Software_Nombre ?? '(sin nombre)' }}</td>
-                            <td class="px-5 py-3.5"><code class="rounded-lg bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">{{ $sw->Software_Clave ?? '(sin clave)' }}</code></td>
                             <td class="px-5 py-3.5 text-slate-500">{{ $sw->tipoSoftware->Soft_Tipo_Nombre ?? '—' }}</td>
                             <td class="px-5 py-3.5 text-slate-500">{{ $sw->Software_Version ?? '—' }}</td>
-                            <td class="px-5 py-3.5 text-slate-500">{{ $sw->Software_Tip_Licenciamiento ?? '—' }}</td>
+                            <td class="px-5 py-3.5 text-slate-500">{{ $licCount }}</td>
                             <td class="px-5 py-3.5">
-                                @if($sw->Software_Cantidad !== null)
-                                    <span class="inline-flex h-6 w-14 items-center justify-center rounded-lg text-xs font-bold {{ $agotada ? 'bg-red-50 text-red-600 ring-1 ring-red-200' : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' }}">{{ $asignadas }}/{{ $sw->Software_Cantidad }}</span>
-                                @else
-                                    <span class="inline-flex h-6 w-14 items-center justify-center rounded-lg bg-sky-50 text-xs font-bold text-sky-700 ring-1 ring-sky-200">{{ $asignadas }}</span>
-                                @endif
+                                <span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold {{ $badge }}">{{ $labelEstado }}</span>
+                            </td>
+                            <td class="px-5 py-3.5">
+                                <span class="inline-flex h-6 min-w-14 items-center justify-center rounded-lg bg-sky-50 px-2 text-xs font-bold text-sky-700 ring-1 ring-sky-200">{{ $instalaciones }} inst.</span>
                             </td>
                             <td class="px-5 py-3.5">
                                 <div class="flex items-center justify-end gap-1 opacity-60 transition group-hover:opacity-100">
@@ -65,7 +110,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="8"><x-empty-state icono="bi-key" texto="{{ $q !== '' ? 'Sin resultados.' : 'Aún no hay licencias registradas.' }}" accion="softlic.create" boton="Nueva licencia" /></td></tr>
+                        <tr><td colspan="8"><x-empty-state icono="bi-key" texto="{{ $q !== '' || $filtro !== '' ? 'Sin resultados.' : 'Aún no hay software registrado.' }}" accion="softlic.create" boton="Nuevo software" /></td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -78,4 +123,3 @@
 @push('scripts')
 <script>function tableSort(th){const t=th.closest('table'),i=Array.from(th.parentElement.children).indexOf(th),a=th.dataset.dir!=='asc';t.querySelectorAll('th[data-sort]').forEach(h=>delete h.dataset.dir);th.dataset.dir=a?'asc':'desc';const b=t.querySelector('tbody');[...b.querySelectorAll('tr[data-row]')].sort((x,y)=>{const av=x.children[i].innerText.trim().toLowerCase(),bv=y.children[i].innerText.trim().toLowerCase(),an=parseFloat(av),bn=parseFloat(bv);return((!isNaN(an)&&!isNaN(bn)&&String(an)===av&&String(bn)===bv)?an-bn:av.localeCompare(bv,'es'))*(a?1:-1)}).forEach(r=>b.appendChild(r));b.querySelectorAll('tr:not([data-row])').forEach(r=>b.appendChild(r))}</script>
 @endpush
-

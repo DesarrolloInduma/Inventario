@@ -72,14 +72,21 @@ Route::middleware('auth')->group(function () {
 
     // Software licenciado
     Route::get('/software-licenciado', [SoftwareLicenciadoController::class, 'index'])->name('softlic.index');
-    Route::get('/software-licenciado/crear', [SoftwareLicenciadoController::class, 'create'])->name('softlic.create');
-    Route::post('/software-licenciado', [SoftwareLicenciadoController::class, 'store'])->name('softlic.store');
+    Route::get('/software-licenciado/crear', [SoftwareLicenciadoController::class, 'create'])->name('softlic.create')->middleware('admin');
+    Route::post('/software-licenciado', [SoftwareLicenciadoController::class, 'store'])->name('softlic.store')->middleware('admin');
     Route::get('/software-licenciado/{id}', [SoftwareLicenciadoController::class, 'show'])->name('softlic.show');
-    Route::get('/software-licenciado/{id}/editar', [SoftwareLicenciadoController::class, 'edit'])->name('softlic.edit');
-    Route::put('/software-licenciado/{id}', [SoftwareLicenciadoController::class, 'update'])->name('softlic.update');
-    Route::delete('/software-licenciado/{id}', [SoftwareLicenciadoController::class, 'destroy'])->name('softlic.destroy');
-    Route::post('/software-licenciado/{id}/asignar', [SoftwareLicenciadoController::class, 'asignar'])->name('softlic.asignar');
-    Route::delete('/software-licenciado/{id}/liberar/{serial}', [SoftwareLicenciadoController::class, 'liberar'])->name('softlic.liberar');
+    Route::get('/software-licenciado/{id}/editar', [SoftwareLicenciadoController::class, 'edit'])->name('softlic.edit')->middleware('admin');
+    Route::put('/software-licenciado/{id}', [SoftwareLicenciadoController::class, 'update'])->name('softlic.update')->middleware('admin');
+    Route::delete('/software-licenciado/{id}', [SoftwareLicenciadoController::class, 'destroy'])->name('softlic.destroy')->middleware('admin');
+    Route::post('/software-licenciado/{id}/asignar', [SoftwareLicenciadoController::class, 'asignar'])->name('softlic.asignar')->middleware('admin');
+    Route::delete('/software-licenciado/{id}/liberar/{serial}', [SoftwareLicenciadoController::class, 'liberar'])->name('softlic.liberar')->middleware('admin');
+    Route::post('/software-licenciado/{id}/licencias', [\App\Http\Controllers\SoftwareLicenciaController::class, 'store'])->name('softlic.licencias.store')->middleware('admin');
+    Route::put('/software-licenciado/{id}/licencias/{licenciaId}', [\App\Http\Controllers\SoftwareLicenciaController::class, 'update'])->name('softlic.licencias.update')->middleware('admin');
+    Route::delete('/software-licenciado/{id}/licencias/{licenciaId}', [\App\Http\Controllers\SoftwareLicenciaController::class, 'destroy'])->name('softlic.licencias.destroy')->middleware('admin');
+    Route::post('/software-licenciado/{id}/licencias/{licenciaId}/revelar-clave', [\App\Http\Controllers\SoftwareLicenciaController::class, 'revelarClave'])->name('softlic.licencias.revelar')->middleware('admin');
+    Route::get('/software-licenciado/{id}/licencias/{licenciaId}/documento', [\App\Http\Controllers\SoftwareLicenciaController::class, 'descargarDocumento'])->name('softlic.licencias.documento')->middleware('admin');
+    Route::post('/software-licenciado/{id}/instalaciones', [\App\Http\Controllers\SoftwareLicenciaController::class, 'storeInstalacion'])->name('softlic.instalaciones.store')->middleware('admin');
+    Route::delete('/software-licenciado/{id}/instalaciones/{instalacionId}', [\App\Http\Controllers\SoftwareLicenciaController::class, 'destroyInstalacion'])->name('softlic.instalaciones.destroy')->middleware('admin');
 
     // Software no licenciado
     Route::get('/software-nolicenciado', [SoftwareNoLicenciadoController::class, 'index'])->name('softnl.index');

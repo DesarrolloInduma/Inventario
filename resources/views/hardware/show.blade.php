@@ -161,7 +161,7 @@
             @forelse($hardware->softwaresLicenciados as $sw)
                 <li class="flex items-center justify-between gap-3 py-3">
                     <span class="flex min-w-0 items-center gap-2">
-                        <code class="rounded-lg bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700">{{ $sw->Software_Clave ?? '(sin clave)' }}</code>
+                        <span class="rounded-lg bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700">{{ $sw->Software_Nombre ?? ('Software #'.$sw->Software_Id) }}</span>
                     </span>
                     <small class="shrink-0 text-xs text-slate-400">v{{ $sw->Software_Version ?? '?' }} · {{ $sw->tipoSoftware->Soft_Tipo_Nombre ?? '—' }}</small>
                 </li>

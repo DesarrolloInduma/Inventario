@@ -65,7 +65,7 @@
     <h2>Accesorios y software</h2>
     <table>
         <tr><th>Accesorios</th><td>{{ $hardware->dispositivos->pluck('Dispositivos_Nombre')->join(', ') ?: 'Sin accesorios registrados' }}</td></tr>
-        <tr><th>Software licenciado</th><td>{{ $hardware->softwaresLicenciados->pluck('Software_Clave')->join(', ') ?: 'Ninguno' }}</td></tr>
+        <tr><th>Software licenciado</th><td>{{ $hardware->softwaresLicenciados->pluck('Software_Nombre')->filter()->join(', ') ?: 'Ninguno' }}</td></tr>
         <tr><th>Software no licenciado</th><td>{{ $hardware->softwaresNoLicenciados->pluck('Softwarenl_Nombre')->join(', ') ?: 'Ninguno' }}</td></tr>
     </table>
 
