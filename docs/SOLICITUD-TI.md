@@ -1,27 +1,51 @@
-# Solicitud TI — Centro de reportes PDF
+# Solicitud TI — Inventario INDUMA (Docker + alertas + reportes)
 
-## Revisar en PHP (producción y staging)
+## Qué subir
 
-Los PDF se generan **al vuelo** con DomPDF. Listados grandes consumen memoria y tiempo de CPU.
-
-| Parámetro | Recomendado mínimo | Notas |
-|---|---|---|
-| `memory_limit` | `256M` (preferible `512M`) | DomPDF carga HTML + tipografías en memoria |
-| `max_execution_time` | `120` | Generación con miles de filas |
-| `REPORTES_MAX_ROWS` (`.env`) | `3000` (ajustar según hardware) | Límite de filas de detalle; el PDF avisa si trunca |
-
-## Operación
+Desplegar con **Docker Compose** según [despliegue-docker.md](despliegue-docker.md):
 
 ```bash
-php artisan migrate --force   # solo si hay migraciones pendientes del release
-# No se guardan PDF en disco público.
+git pull origin main   # tras autorización de merge a main
+docker compose up -d --build
 ```
+
+Deben quedar **dos** contenedores:
+
+1. `inventario-app` — aplicación web (puerto 8093)
+2. `inventario-scheduler` — alertas diarias (`schedule:work`)
+
+## Alertas por correo
+
+En el `.env` del servidor:
+
+- `MAIL_MAILER=smtp` (no `log` / `array`)
+- `ALERT_EMAIL_ENABLED=true`
+- `ALERT_EMAIL_RECIPIENTS=...@induma.com.co`
+- `APP_TIMEZONE=America/Bogota`
+
+Prueba:
+
+```bash
+docker compose exec app php artisan alertas:notificar --dry-run
+docker compose exec app php artisan alertas:notificar
+```
+
+## PHP / reportes PDF
+
+La imagen Docker ya fija:
+
+| Parámetro | Valor en imagen |
+|---|---|
+| `memory_limit` | `512M` |
+| `max_execution_time` | `120` |
+| `REPORTES_MAX_ROWS` | `3000` (ajustable en `.env`) |
 
 ## Seguridad
 
-- Consulta: sin fechas restringidas de inventario, sin claves de licencia, sin documentos, sin diagnósticos reservados, sin movimientos/bajas ni bitácora de auditoría HTML.
-- Cada generación queda en bitácora (`Auditoria`) con reporte + filtros, sin contenido sensible.
+- Consulta: sin fechas restringidas, sin claves de licencia, sin documentos, sin diagnósticos reservados, sin movimientos/bajas ni bitácora de auditoría HTML.
+- No subir `.env` ni secretos al repositorio.
+- Backup de BD antes de migrar.
 
-## Contacto app
+## Contacto
 
-Equipo Inventario INDUMA — rama `develop` / release correspondiente.
+Equipo Inventario INDUMA.
