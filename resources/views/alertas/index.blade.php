@@ -56,7 +56,7 @@
                     Aún no hay registro de una ejecución exitosa de <code>alertas:notificar</code>.
                 @endif
                 El aviso aparece cuando pasan más de {{ $schedulerEstado['limite_horas'] }} horas.
-                Revise el cron en Ubuntu (`scripts/register-alertas-cron.sh`) o Docker (ver README / docs/despliegue-ubuntu.md).
+                En el servidor Docker verifique el contenedor <code>inventario-scheduler</code> (`docker compose ps`) según <code>docs/despliegue-docker.md</code>.
             </p>
         </div>
     </div>
