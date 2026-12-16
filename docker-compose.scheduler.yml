@@ -1,22 +1,24 @@
-# Overlay opcional: servicio que mantiene vivo `php artisan schedule:work`.
-# No reemplaza el despliegue de producción en Ubuntu (Nginx + cron).
+# Compatibilidad: el scheduler ya forma parte de docker-compose.yml.
+# Preferir:
+#   docker compose up -d --build
 #
-# Uso:
+# Este overlay se mantiene para scripts antiguos:
 #   docker compose -f docker-compose.yml -f docker-compose.scheduler.yml up -d
-#
-# El servicio reutiliza la misma imagen `inventario-candidate:local` y el
-# mismo .env / volumen de storage para compartir la base y el heartbeat.
 
 services:
   scheduler:
-    image: inventario-candidate:local
+    image: inventario-app:local
     container_name: inventario-scheduler
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      TZ: America/Bogota
+      APP_TIMEZONE: America/Bogota
+      RUN_MIGRATIONS: "false"
     volumes:
       - storage-data:/var/www/html/storage
-    working_dir: /var/www/html
-    command: ["php", "artisan", "schedule:work"]
     depends_on:
-      - app
+      app:
+        condition: service_healthy
+    command: ["php", "artisan", "schedule:work"]
