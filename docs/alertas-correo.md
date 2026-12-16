@@ -53,13 +53,23 @@ En `bootstrap/app.php` → `alertas:notificar` a la hora `ALERT_SCHEDULE_HOUR` (
 
 Cada corrida **exitosa** del comando (no `--dry-run`, no fallo total de correo) actualiza `alerta_scheduler_estado`. En `/alertas` el admin ve aviso si pasan más de `ALERT_SCHEDULER_STALE_HOURS` (default 25).
 
-### Ubuntu (producción)
+### Docker (producción del servidor actual)
+
+```bash
+docker compose up -d --build
+docker compose exec app php artisan alertas:notificar --dry-run
+docker compose ps   # debe aparecer inventario-scheduler
+```
+
+Guía: [despliegue-docker.md](despliegue-docker.md).
+
+### Ubuntu (alternativa)
 
 ```bash
 sudo bash scripts/register-alertas-cron.sh /var/www/inventario www-data
 ```
 
-Detalle: [despliegue-ubuntu.md](despliegue-ubuntu.md). Docker opcional: `docker-compose.scheduler.yml`. En Windows local (solo desarrollo): `scripts/register-alertas-scheduler.ps1`.
+Detalle: [despliegue-ubuntu.md](despliegue-ubuntu.md). En Windows local (solo desarrollo): `scripts/register-alertas-scheduler.ps1`.
 
 ## Dedupe
 

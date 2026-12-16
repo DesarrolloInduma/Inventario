@@ -112,27 +112,21 @@ El envío programado es a las 7:00, hora de Bogotá (`ALERT_SCHEDULE_HOUR`). Cad
 
 Laravel no dispara el cron solo: hay que dejar un disparador externo.
 
-### 1. Cron en Ubuntu (producción)
+### 1. Docker (producción del servidor)
+
+```bash
+docker compose up -d --build
+```
+
+Levanta `inventario-app` y `inventario-scheduler` (`php artisan schedule:work`). Guía: [docs/despliegue-docker.md](docs/despliegue-docker.md).
+
+### 2. Cron en Ubuntu (alternativa)
 
 ```bash
 sudo bash scripts/register-alertas-cron.sh /var/www/inventario www-data
 ```
 
-Equivalente manual en el crontab de `www-data`:
-
-```cron
-* * * * * cd /var/www/inventario && php artisan schedule:run >> /dev/null 2>&1
-```
-
-Guía completa: [docs/despliegue-ubuntu.md](docs/despliegue-ubuntu.md).
-
-### 2. Docker (opcional)
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.scheduler.yml up -d
-```
-
-Levanta un sidecar con `php artisan schedule:work` usando la misma imagen y `.env`. No reemplaza el despliegue Nginx en Ubuntu.
+Guía: [docs/despliegue-ubuntu.md](docs/despliegue-ubuntu.md).
 
 ### 3. Windows local (solo desarrollo, opcional)
 
@@ -161,18 +155,17 @@ La columna de serial identifica el equipo: si ya existe, se actualiza. El mapeo 
 php artisan test
 ```
 
-## Producción (Ubuntu)
+## Producción (Docker)
 
-Siga [docs/despliegue-ubuntu.md](docs/despliegue-ubuntu.md) y [docs/checklist-produccion.md](docs/checklist-produccion.md).
+Siga [docs/despliegue-docker.md](docs/despliegue-docker.md) y [docs/checklist-produccion.md](docs/checklist-produccion.md).
 
 Resumen:
 
-- Ubuntu Server, Nginx + PHP-FPM 8.2+, PostgreSQL 16 (no SQLite).
-- Site de ejemplo: `deploy/nginx-inventario.conf.example`.
-- `APP_ENV=production` y `APP_DEBUG=false`.
-- `php artisan migrate --force`, sin `migrate:fresh` y sin el seed de demostración.
-- `php artisan storage:link` y cron con `scripts/register-alertas-cron.sh`.
-- Crear administradores reales (`@induma.com.co`). No subir `.env`.
+- `docker compose up -d --build` (app + scheduler de alertas).
+- `.env` de producción con SMTP y `APP_TIMEZONE=America/Bogota`.
+- El entrypoint migra y prepara storage al arrancar el contenedor `app`.
+- Alternativa Ubuntu/Nginx: [docs/despliegue-ubuntu.md](docs/despliegue-ubuntu.md).
+- No subir `.env`. Sin `migrate:fresh` en producción.
 
 ## Licencia
 
