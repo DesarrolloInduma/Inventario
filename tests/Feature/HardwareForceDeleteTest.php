@@ -138,6 +138,62 @@ class HardwareForceDeleteTest extends TestCase
             ->assertDontSee('Eliminar definitivamente', false);
     }
 
+    public function test_admin_can_bulk_force_delete_selected_hardware(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'email' => 'a@induma.com.co']);
+        $this->seedHardware('BULK-1');
+        $this->seedHardware('BULK-2');
+        $this->seedHardware('BULK-KEEP');
+
+        $this->actingAs($admin)
+            ->from(route('hardware.index'))
+            ->delete(route('hardware.force-destroy-bulk'), [
+                'seriales' => ['BULK-1', 'BULK-2'],
+                'confirm' => 'ELIMINAR',
+                'motivo' => 'Limpieza masiva',
+            ])
+            ->assertRedirect(route('hardware.index'));
+
+        $this->assertDatabaseMissing('Hardware', ['Hw_Serial' => 'BULK-1']);
+        $this->assertDatabaseMissing('Hardware', ['Hw_Serial' => 'BULK-2']);
+        $this->assertDatabaseHas('Hardware', ['Hw_Serial' => 'BULK-KEEP']);
+    }
+
+    public function test_bulk_force_delete_requires_eliminar_confirmation(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'email' => 'a@induma.com.co']);
+        $this->seedHardware('BULK-NO');
+
+        $this->actingAs($admin)
+            ->from(route('hardware.index'))
+            ->delete(route('hardware.force-destroy-bulk'), [
+                'seriales' => ['BULK-NO'],
+                'confirm' => 'borrar',
+            ])
+            ->assertRedirect(route('hardware.index'))
+            ->assertSessionHasErrors('confirm');
+
+        $this->assertDatabaseHas('Hardware', ['Hw_Serial' => 'BULK-NO']);
+    }
+
+    public function test_index_shows_bulk_delete_button_for_admin_only(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'email' => 'a@induma.com.co']);
+        $consulta = User::factory()->create(['role' => 'consulta', 'email' => 'c@induma.com.co']);
+        $this->seedHardware('BULK-UI');
+
+        $this->actingAs($admin)
+            ->get(route('hardware.index'))
+            ->assertOk()
+            ->assertSee(route('hardware.force-destroy-bulk'), false)
+            ->assertSee('Confirmar borrado', false);
+
+        $this->actingAs($consulta)
+            ->get(route('hardware.index'))
+            ->assertOk()
+            ->assertDontSee('Confirmar borrado', false);
+    }
+
     private function seedHardware(string $serial): Hardware
     {
         $tipo = Tipo::create(['Nombre' => 'Portátil']);
