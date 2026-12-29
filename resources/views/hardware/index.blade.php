@@ -10,7 +10,8 @@
 @section('page_title', $tituloModulo)
 
 @section('content')
-@php($serialesPrevios = auth()->user()->esAdmin() && $errors->has('confirm') ? array_values(array_filter((array) old('seriales', []), 'is_string')) : [])
+@php($borradoMasivoActivo = (string) config('hardware.bulk_delete_password', '') !== '')
+@php($serialesPrevios = auth()->user()->esAdmin() && $errors->has('bulk_password') ? array_values(array_filter((array) old('seriales', []), 'is_string')) : [])
 <div x-data="{
         q: '',
         seleccion: 0,
@@ -50,7 +51,7 @@
         <form method="GET" class="relative min-w-[240px] flex-1 sm:max-w-md"><i class="bi bi-database-search pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"></i><input type="search" name="q" value="{{ $q }}" placeholder="Buscar serial, nombre, área o correo..." class="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-4 text-sm outline-none transition focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-500/10"></form>
         <span class="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700">{{ $hardware->total() }} equipo(s)</span>
         <button type="button" @click="if (seleccion > 0) $refs.etiquetas.requestSubmit()" :disabled="seleccion === 0" class="ml-auto inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"><i class="bi bi-qr-code"></i>Imprimir etiquetas (<span x-text="seleccion">0</span>)</button>
-        @if(auth()->user()->esAdmin())
+        @if(auth()->user()->esAdmin() && $borradoMasivoActivo)
             <button type="button"
                     @click="abrirBorradoMasivo()"
                     :disabled="seleccion === 0"
@@ -60,7 +61,7 @@
         @endif
     </div>
 
-    @if(auth()->user()->esAdmin())
+    @if(auth()->user()->esAdmin() && $borradoMasivoActivo)
         <form id="form-bulk-delete" method="POST" action="{{ route('hardware.force-destroy-bulk') }}"
               data-confirm="Se borrarán de forma permanente los equipos seleccionados. No se puede deshacer."
               :data-confirm="'Se borrarán de forma permanente ' + seleccion + ' equipo(s). No se puede deshacer.'"
@@ -77,10 +78,10 @@
                 <span class="font-mono text-xs" x-text="seriales.join(', ')"></span>
             </p>
             <div class="min-w-[12rem] flex-1">
-                <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-red-800">Escriba ELIMINAR</label>
-                <input type="text" name="confirm" x-ref="confirmar" required maxlength="20" placeholder="ELIMINAR" autocomplete="off"
+                <label for="bulk-password" class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-red-800">Contraseña especial</label>
+                <input id="bulk-password" type="password" name="bulk_password" x-ref="confirmar" required maxlength="200" placeholder="Ingrese la contraseña" autocomplete="new-password"
                        class="h-10 w-full rounded-xl border border-red-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-red-400 focus:ring-4 focus:ring-red-500/10">
-                @error('confirm')
+                @error('bulk_password')
                     <p class="mt-1 text-xs text-red-700">{{ $message }}</p>
                 @enderror
             </div>
@@ -131,7 +132,12 @@
             <div>{{ $hardware->links() }}</div>
             <div class="text-xs text-slate-400">
                 @if(auth()->user()->esAdmin())
-                    Marque equipos de esta página para imprimir etiquetas QR o eliminarlos permanentemente. Fecha de entrega = día del préstamo al usuario.
+                    @if($borradoMasivoActivo)
+                        Marque equipos de esta página para imprimir etiquetas QR o eliminarlos permanentemente.
+                    @else
+                        Marque equipos de esta página para imprimir etiquetas QR. Borrado masivo deshabilitado: falta la contraseña especial.
+                    @endif
+                    Fecha de entrega = día del préstamo al usuario.
                 @else
                     Marque equipos de esta página para imprimir etiquetas QR.
                 @endif

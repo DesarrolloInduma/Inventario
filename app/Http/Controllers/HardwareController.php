@@ -25,6 +25,8 @@ use App\Support\IndumaEmail;
 use App\Support\SqlServer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -348,18 +350,43 @@ class HardwareController extends Controller
             abort(403, 'Solo un administrador puede eliminar equipos de forma permanente.');
         }
 
+        $clave = (string) config('hardware.bulk_delete_password', '');
+        if ($clave === '') {
+            return back()->with('error', 'El borrado masivo está deshabilitado: falta configurar la contraseña especial.');
+        }
+
         $data = $request->validate([
             'seriales' => ['required', 'array', 'min:1'],
             'seriales.*' => ['required', 'string', 'max:50'],
-            'confirm' => ['required', 'string'],
+            'bulk_password' => ['required', 'string', 'max:200'],
             'motivo' => ['nullable', 'string', 'max:300'],
         ]);
 
-        if (mb_strtoupper(trim($data['confirm'])) !== 'ELIMINAR') {
+        $entrada = $request->except('bulk_password');
+        $limite = 'hardware-bulk-delete:'.$request->user()->getAuthIdentifier();
+        $maxIntentos = (int) config('hardware.bulk_delete_max_attempts', 5);
+
+        if (RateLimiter::tooManyAttempts($limite, $maxIntentos)) {
+            $minutos = (int) ceil(RateLimiter::availableIn($limite) / 60);
+
             return back()
-                ->withErrors(['confirm' => 'Escriba ELIMINAR para confirmar el borrado permanente de los equipos seleccionados.'])
-                ->withInput();
+                ->withErrors(['bulk_password' => "Demasiados intentos fallidos. Intente de nuevo en {$minutos} minuto(s)."])
+                ->withInput($entrada);
         }
+
+        if (! hash_equals(hash('sha256', $clave), hash('sha256', $data['bulk_password']))) {
+            RateLimiter::hit($limite, (int) config('hardware.bulk_delete_lock_minutes', 15) * 60);
+            Log::warning('Contraseña incorrecta en borrado masivo de equipos.', [
+                'usuario' => $request->user()->email,
+                'ip' => $request->ip(),
+            ]);
+
+            return back()
+                ->withErrors(['bulk_password' => 'La contraseña especial es incorrecta.'])
+                ->withInput($entrada);
+        }
+
+        RateLimiter::clear($limite);
 
         $seriales = collect($data['seriales'])
             ->map(fn ($s) => trim((string) $s))

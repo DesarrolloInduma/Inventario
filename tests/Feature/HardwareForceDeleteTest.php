@@ -21,6 +21,14 @@ class HardwareForceDeleteTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const CLAVE = 'Clave-Prueba-123';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['hardware.bulk_delete_password' => self::CLAVE]);
+    }
+
     public function test_consulta_cannot_force_delete(): void
     {
         $consulta = User::factory()->create(['role' => 'consulta', 'email' => 'c@induma.com.co']);
@@ -149,7 +157,7 @@ class HardwareForceDeleteTest extends TestCase
             ->from(route('hardware.index'))
             ->delete(route('hardware.force-destroy-bulk'), [
                 'seriales' => ['BULK-1', 'BULK-2'],
-                'confirm' => 'ELIMINAR',
+                'bulk_password' => self::CLAVE,
                 'motivo' => 'Limpieza masiva',
             ])
             ->assertRedirect(route('hardware.index'));
@@ -164,7 +172,7 @@ class HardwareForceDeleteTest extends TestCase
             ->assertSee('Sin equipo vinculado');
     }
 
-    public function test_bulk_force_delete_requires_eliminar_confirmation(): void
+    public function test_bulk_force_delete_requires_special_password(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'email' => 'a@induma.com.co']);
         $this->seedHardware('BULK-NO');
@@ -173,12 +181,64 @@ class HardwareForceDeleteTest extends TestCase
             ->from(route('hardware.index'))
             ->delete(route('hardware.force-destroy-bulk'), [
                 'seriales' => ['BULK-NO'],
-                'confirm' => 'borrar',
+                'bulk_password' => 'ELIMINAR',
             ])
             ->assertRedirect(route('hardware.index'))
-            ->assertSessionHasErrors('confirm');
+            ->assertSessionHasErrors('bulk_password')
+            ->assertSessionMissing('_old_input.bulk_password');
+
+        $this->actingAs($admin)
+            ->from(route('hardware.index'))
+            ->delete(route('hardware.force-destroy-bulk'), [
+                'seriales' => [],
+                'bulk_password' => self::CLAVE,
+            ])
+            ->assertSessionHasErrors('seriales')
+            ->assertSessionMissing('_old_input.bulk_password');
 
         $this->assertDatabaseHas('Hardware', ['Hw_Serial' => 'BULK-NO']);
+    }
+
+    public function test_bulk_force_delete_is_disabled_without_configured_password(): void
+    {
+        config(['hardware.bulk_delete_password' => '']);
+        $admin = User::factory()->create(['role' => 'admin', 'email' => 'a@induma.com.co']);
+        $this->seedHardware('BULK-OFF');
+
+        $this->actingAs($admin)
+            ->get(route('hardware.index'))
+            ->assertOk()
+            ->assertDontSee('Confirmar borrado', false);
+
+        $this->actingAs($admin)
+            ->from(route('hardware.index'))
+            ->delete(route('hardware.force-destroy-bulk'), [
+                'seriales' => ['BULK-OFF'],
+                'bulk_password' => 'cualquiera',
+            ])
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('Hardware', ['Hw_Serial' => 'BULK-OFF']);
+    }
+
+    public function test_bulk_force_delete_locks_after_failed_attempts(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'email' => 'a@induma.com.co']);
+        $this->seedHardware('BULK-LOCK');
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->actingAs($admin)->delete(route('hardware.force-destroy-bulk'), [
+                'seriales' => ['BULK-LOCK'],
+                'bulk_password' => 'incorrecta',
+            ])->assertSessionHasErrors('bulk_password');
+        }
+
+        $this->actingAs($admin)->delete(route('hardware.force-destroy-bulk'), [
+            'seriales' => ['BULK-LOCK'],
+            'bulk_password' => self::CLAVE,
+        ])->assertSessionHasErrors('bulk_password');
+
+        $this->assertDatabaseHas('Hardware', ['Hw_Serial' => 'BULK-LOCK']);
     }
 
     public function test_consulta_cannot_bulk_force_delete(): void
@@ -189,7 +249,7 @@ class HardwareForceDeleteTest extends TestCase
         $this->actingAs($consulta)
             ->delete(route('hardware.force-destroy-bulk'), [
                 'seriales' => ['BULK-CONSULTA'],
-                'confirm' => 'ELIMINAR',
+                'bulk_password' => self::CLAVE,
             ])
             ->assertForbidden();
 
@@ -205,7 +265,7 @@ class HardwareForceDeleteTest extends TestCase
             ->from(route('hardware.index', ['q' => 'BULK', 'page' => 2]))
             ->delete(route('hardware.force-destroy-bulk'), [
                 'seriales' => ['BULK-PAGE'],
-                'confirm' => 'ELIMINAR',
+                'bulk_password' => self::CLAVE,
             ])
             ->assertRedirect(route('hardware.index', ['q' => 'BULK']));
     }
@@ -220,7 +280,9 @@ class HardwareForceDeleteTest extends TestCase
             ->get(route('hardware.index'))
             ->assertOk()
             ->assertSee(route('hardware.force-destroy-bulk'), false)
-            ->assertSee('Confirmar borrado', false);
+            ->assertSee('Confirmar borrado', false)
+            ->assertSee('Contraseña especial')
+            ->assertDontSee(self::CLAVE);
 
         $this->actingAs($consulta)
             ->get(route('hardware.index'))

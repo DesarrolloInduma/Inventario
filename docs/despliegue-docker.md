@@ -55,9 +55,12 @@ ALERT_SCHEDULER_STALE_HOURS=25
 
 REPORTES_MAX_ROWS=3000
 FILESYSTEM_DISK=public
+
+HARDWARE_BULK_DELETE_PASSWORD='...'
 ```
 
-La contraseña SMTP va **solo** en `.env` del servidor.
+La contraseña SMTP y la del borrado masivo van **solo** en `.env` del servidor.
+`HARDWARE_BULK_DELETE_PASSWORD` habilita el borrado permanente de varios equipos desde el listado; si queda vacía, esa opción no aparece.
 
 ## Pasos para TI (subir / actualizar)
 
