@@ -19,7 +19,7 @@
             </thead>
             <tbody class="divide-y divide-slate-50">
                 @forelse($auditorias as $auditoria)
-                    <tr class="hover:bg-brand-50/40"><td class="px-5 py-3.5 font-semibold text-slate-600">{{ optional($auditoria->FechaAuditoria)->format('d/m/Y H:i') }}</td><td class="px-5 py-3.5"><a class="font-mono text-xs font-semibold text-brand-600" href="{{ route('hardware.show', $auditoria->Hw_Serial) }}">{{ $auditoria->Hw_Serial }}</a><span class="block text-slate-500">{{ $auditoria->Hw_Nombre }}</span></td><td class="px-5 py-3.5 text-slate-600">{{ $auditoria->UsuarioInvNombre }}</td><td class="px-5 py-3.5 text-slate-500">{{ $auditoria->UsuarioInvArea }}</td><td class="max-w-xs px-5 py-3.5 text-slate-500">{{ $auditoria->Observaciones }}</td></tr>
+                    <tr class="hover:bg-brand-50/40"><td class="px-5 py-3.5 font-semibold text-slate-600">{{ optional($auditoria->FechaAuditoria)->format('d/m/Y H:i') }}</td><td class="px-5 py-3.5">@if($auditoria->Hw_Serial)<a class="font-mono text-xs font-semibold text-brand-600" href="{{ route('hardware.show', $auditoria->Hw_Serial) }}">{{ $auditoria->Hw_Serial }}</a>@else<span class="text-xs font-semibold text-slate-400">Sin equipo vinculado</span>@endif<span class="block text-slate-500">{{ $auditoria->Hw_Nombre }}</span></td><td class="px-5 py-3.5 text-slate-600">{{ $auditoria->UsuarioInvNombre }}</td><td class="px-5 py-3.5 text-slate-500">{{ $auditoria->UsuarioInvArea }}</td><td class="max-w-xs px-5 py-3.5 text-slate-500">{{ $auditoria->Observaciones }}</td></tr>
                 @empty
                     <tr><td colspan="5" class="px-5 py-10 text-center text-sm text-slate-400">No hay auditorías registradas.</td></tr>
                 @endforelse

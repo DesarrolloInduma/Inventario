@@ -157,6 +157,11 @@ class HardwareForceDeleteTest extends TestCase
         $this->assertDatabaseMissing('Hardware', ['Hw_Serial' => 'BULK-1']);
         $this->assertDatabaseMissing('Hardware', ['Hw_Serial' => 'BULK-2']);
         $this->assertDatabaseHas('Hardware', ['Hw_Serial' => 'BULK-KEEP']);
+
+        $this->actingAs($admin)
+            ->get(route('auditorias.index'))
+            ->assertOk()
+            ->assertSee('Sin equipo vinculado');
     }
 
     public function test_bulk_force_delete_requires_eliminar_confirmation(): void
@@ -174,6 +179,35 @@ class HardwareForceDeleteTest extends TestCase
             ->assertSessionHasErrors('confirm');
 
         $this->assertDatabaseHas('Hardware', ['Hw_Serial' => 'BULK-NO']);
+    }
+
+    public function test_consulta_cannot_bulk_force_delete(): void
+    {
+        $consulta = User::factory()->create(['role' => 'consulta', 'email' => 'c@induma.com.co']);
+        $this->seedHardware('BULK-CONSULTA');
+
+        $this->actingAs($consulta)
+            ->delete(route('hardware.force-destroy-bulk'), [
+                'seriales' => ['BULK-CONSULTA'],
+                'confirm' => 'ELIMINAR',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('Hardware', ['Hw_Serial' => 'BULK-CONSULTA']);
+    }
+
+    public function test_bulk_force_delete_returns_to_first_page_keeping_search(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'email' => 'a@induma.com.co']);
+        $this->seedHardware('BULK-PAGE');
+
+        $this->actingAs($admin)
+            ->from(route('hardware.index', ['q' => 'BULK', 'page' => 2]))
+            ->delete(route('hardware.force-destroy-bulk'), [
+                'seriales' => ['BULK-PAGE'],
+                'confirm' => 'ELIMINAR',
+            ])
+            ->assertRedirect(route('hardware.index', ['q' => 'BULK']));
     }
 
     public function test_index_shows_bulk_delete_button_for_admin_only(): void

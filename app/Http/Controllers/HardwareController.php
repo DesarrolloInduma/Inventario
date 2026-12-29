@@ -385,7 +385,14 @@ class HardwareController extends Controller
             }
         });
 
-        return back()->with('ok', "{$borrados} equipo(s) eliminado(s) permanentemente.");
+        // La página actual puede quedar vacía tras el borrado; se vuelve a la primera.
+        $destino = url()->previous();
+        $query = [];
+        parse_str((string) parse_url($destino, PHP_URL_QUERY), $query);
+        unset($query['page']);
+        $destino = strtok($destino, '?').($query !== [] ? '?'.http_build_query($query) : '');
+
+        return redirect($destino)->with('ok', "{$borrados} equipo(s) eliminado(s) permanentemente.");
     }
 
     private function eliminarHardwarePermanente(Hardware $hardware, $actor, string $motivo = ''): void

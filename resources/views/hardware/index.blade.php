@@ -10,23 +10,27 @@
 @section('page_title', $tituloModulo)
 
 @section('content')
+@php($serialesPrevios = auth()->user()->esAdmin() && $errors->has('confirm') ? array_values(array_filter((array) old('seriales', []), 'is_string')) : [])
 <div x-data="{
         q: '',
         seleccion: 0,
-        mostrarBorrado: {{ $errors->has('confirm') ? 'true' : 'false' }},
+        seriales: [],
+        mostrarBorrado: {{ $serialesPrevios !== [] ? 'true' : 'false' }},
+        init() {
+            const previos = @js($serialesPrevios);
+            document.querySelectorAll('[data-etiqueta]').forEach((c) => { if (previos.includes(c.value)) c.checked = true; });
+            this.sincronizarSeleccion();
+        },
+        sincronizarSeleccion() {
+            this.seriales = [...document.querySelectorAll('[data-etiqueta]:checked')].map((c) => c.value);
+            this.seleccion = this.seriales.length;
+            if (this.seleccion === 0) this.mostrarBorrado = false;
+        },
         abrirBorradoMasivo() {
+            this.sincronizarSeleccion();
             if (this.seleccion < 1) return;
-            const box = document.getElementById('bulk-delete-seriales');
-            if (!box) return;
-            box.innerHTML = '';
-            document.querySelectorAll('[data-etiqueta]:checked').forEach((c) => {
-                const input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = 'seriales[]';
-                input.value = c.value;
-                box.appendChild(input);
-            });
             this.mostrarBorrado = true;
+            setTimeout(() => this.$refs.confirmar?.focus(), 50);
         }
      }" x-effect="$refs.rows && $refs.rows.querySelectorAll('tr[data-row]').forEach(row => row.hidden = !!q && !row.textContent.toLowerCase().includes(q.toLowerCase()))">
     <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
@@ -59,15 +63,22 @@
     @if(auth()->user()->esAdmin())
         <form id="form-bulk-delete" method="POST" action="{{ route('hardware.force-destroy-bulk') }}"
               data-confirm="Se borrarán de forma permanente los equipos seleccionados. No se puede deshacer."
+              :data-confirm="'Se borrarán de forma permanente ' + seleccion + ' equipo(s). No se puede deshacer.'"
               class="mb-4 flex flex-wrap items-end gap-3 rounded-2xl border border-red-200 bg-red-50 p-4"
               x-ref="bulkDelete"
-              x-show="mostrarBorrado"
+              :style="mostrarBorrado ? '' : 'display: none'"
               x-cloak>
             @csrf @method('DELETE')
-            <div id="bulk-delete-seriales"></div>
+            <template x-for="serial in seriales" :key="serial">
+                <input type="hidden" name="seriales[]" :value="serial">
+            </template>
+            <p class="w-full break-words text-sm text-red-900">
+                Se eliminarán definitivamente <strong x-text="seleccion"></strong> equipo(s):
+                <span class="font-mono text-xs" x-text="seriales.join(', ')"></span>
+            </p>
             <div class="min-w-[12rem] flex-1">
                 <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-red-800">Escriba ELIMINAR</label>
-                <input type="text" name="confirm" required maxlength="20" placeholder="ELIMINAR"
+                <input type="text" name="confirm" x-ref="confirmar" required maxlength="20" placeholder="ELIMINAR" autocomplete="off"
                        class="h-10 w-full rounded-xl border border-red-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-red-400 focus:ring-4 focus:ring-red-500/10">
                 @error('confirm')
                     <p class="mt-1 text-xs text-red-700">{{ $message }}</p>
@@ -75,7 +86,7 @@
             </div>
             <div class="min-w-[12rem] flex-1">
                 <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-red-800">Motivo (opc.)</label>
-                <input type="text" name="motivo" maxlength="300" placeholder="Motivo del borrado"
+                <input type="text" name="motivo" maxlength="300" value="{{ old('motivo') }}" placeholder="Motivo del borrado"
                        class="h-10 w-full rounded-xl border border-red-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-red-400 focus:ring-4 focus:ring-red-500/10">
             </div>
             <button type="submit" class="inline-flex h-10 items-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-bold text-white hover:bg-red-500">
@@ -91,12 +102,12 @@
         <div class="max-h-[min(62vh,620px)] overflow-auto">
             <table class="w-full min-w-[1120px] text-left text-sm">
                 <thead class="sticky top-0 z-10 bg-slate-900 text-[11px] uppercase tracking-wider text-white">
-                    <tr><th class="px-4 py-3.5"><input type="checkbox" title="Seleccionar esta página" @change="document.querySelectorAll('[data-etiqueta]').forEach(c => { if (!c.closest('tr').hidden) c.checked = $el.checked }); seleccion = document.querySelectorAll('[data-etiqueta]:checked').length"></th><th class="px-4 py-3.5">Acciones</th><th class="px-4 py-3.5">Serial</th><th class="px-4 py-3.5">Nombre equipo</th><th class="px-4 py-3.5">Tipo</th><th class="px-4 py-3.5">Usuario</th><th class="px-4 py-3.5">Cargo</th><th class="px-4 py-3.5">Área</th><th class="px-4 py-3.5">Correo</th><th class="px-4 py-3.5">Ubicación</th>@if(auth()->user()->esAdmin())<th class="px-4 py-3.5">Fecha de entrega</th>@endif</tr>
+                    <tr><th class="px-4 py-3.5"><input type="checkbox" title="Seleccionar esta página" @change="document.querySelectorAll('[data-etiqueta]').forEach(c => { if (!c.closest('tr').hidden) c.checked = $el.checked }); sincronizarSeleccion()"></th><th class="px-4 py-3.5">Acciones</th><th class="px-4 py-3.5">Serial</th><th class="px-4 py-3.5">Nombre equipo</th><th class="px-4 py-3.5">Tipo</th><th class="px-4 py-3.5">Usuario</th><th class="px-4 py-3.5">Cargo</th><th class="px-4 py-3.5">Área</th><th class="px-4 py-3.5">Correo</th><th class="px-4 py-3.5">Ubicación</th>@if(auth()->user()->esAdmin())<th class="px-4 py-3.5">Fecha de entrega</th>@endif</tr>
                 </thead>
                 <tbody x-ref="rows" class="divide-y divide-slate-100">
                     @forelse($hardware as $eq)
                         <tr data-row class="group transition hover:bg-brand-50/40">
-                            <td class="px-4 py-3.5"><input type="checkbox" name="seriales[]" value="{{ $eq->Hw_Serial }}" data-etiqueta @change="seleccion = document.querySelectorAll('[data-etiqueta]:checked').length"></td>
+                            <td class="px-4 py-3.5"><input type="checkbox" name="seriales[]" value="{{ $eq->Hw_Serial }}" data-etiqueta @change="sincronizarSeleccion()"></td>
                             <td class="px-4 py-3.5"><div class="flex items-center gap-1.5"><a href="{{ route('hardware.show', $eq->Hw_Serial) }}" title="Ver detalle" class="grid size-8 place-items-center rounded-lg bg-brand-600 text-white shadow-sm transition hover:bg-brand-700"><i class="bi bi-eye-fill"></i></a><a href="{{ route('hardware.edit', $eq->Hw_Serial) }}" title="Editar" class="grid size-8 place-items-center rounded-lg bg-emerald-600 text-white shadow-md ring-1 ring-emerald-700/40 transition hover:bg-emerald-700"><i class="bi bi-pencil-fill"></i></a><a href="{{ route('mant.create', $eq->Hw_Serial) }}" title="Registrar mantenimiento" class="grid size-8 place-items-center rounded-lg bg-orange-600 text-white shadow-md ring-1 ring-orange-700/40 transition hover:bg-orange-700"><i class="bi bi-tools"></i></a></div></td>
                             <td class="px-4 py-3.5"><span class="font-mono text-xs font-bold text-slate-700">{{ $eq->Hw_Serial }}</span></td>
                             <td class="px-4 py-3.5"><p class="font-semibold text-slate-700">{{ $eq->Hw_Nombre }}</p>@if(!$eq->Activo)<span class="text-xs font-semibold text-red-600">Inactivo</span>@endif</td>
@@ -119,11 +130,10 @@
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3.5 text-sm text-slate-500">
             <div>{{ $hardware->links() }}</div>
             <div class="text-xs text-slate-400">
-                Marque equipos de esta página para imprimir etiquetas QR
                 @if(auth()->user()->esAdmin())
-                    o eliminarlos permanentemente. Fecha de entrega = día del préstamo al usuario.
+                    Marque equipos de esta página para imprimir etiquetas QR o eliminarlos permanentemente. Fecha de entrega = día del préstamo al usuario.
                 @else
-                    .
+                    Marque equipos de esta página para imprimir etiquetas QR.
                 @endif
             </div>
         </div>
